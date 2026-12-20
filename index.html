@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>State-Level Universal School Exam Seating, BGT &amp; Duty System (Modular v3.0)</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Exam Seating" />
+  <meta name="theme-color" content="#0f294a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f294a'/%3E%3Crect x='10' y='12' width='44' height='40' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='12' width='44' height='11' rx='6' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial' font-size='18' font-weight='bold' fill='%230f294a'%3EA4%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230f294a'/%3E%3Crect x='26' y='34' width='128' height='112' rx='16' fill='%23ffffff'/%3E%3Crect x='26' y='34' width='128' height='32' rx='16' fill='%231d4ed8'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial' font-size='44' font-weight='bold' fill='%230f294a'%3EEXAM%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Optional Online Enhancers (Graceful Offline Fallback — Works 100% offline too) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+  <!-- 5-File Modular Core Scripts (Order Locked) -->
+  <script src="seating.js" defer></script>
+  <script src="parsers.js" defer></script>
+  <script src="reports.js" defer></script>
+</head>
+<body>
+
+  <!-- GLOBAL HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
+        <p id="hdrSub">अर्द्ध वार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v3.0)</p>
+      </div>
+      <div class="header-tools no-print">
+        <span class="status-pill" id="saveBadge">Ready</span>
+        <button class="btn-hdr" type="button" id="btnTopSave">💾 Save</button>
+        <button class="btn-hdr" type="button" id="btnTopNewSchool">🆕 नया स्कूल</button>
+        <button class="btn-hdr" type="button" id="btnTopBackupJson">Backup JSON</button>
+        <button class="btn-hdr" type="button" id="btnTopRestoreJson">Restore JSON</button>
+        <button class="btn-hdr-danger" type="button" id="btnTopDemo">Demo डेटा</button>
+        <input type="file" id="topJsonInput" accept=".json,application/json" style="display:none" />
+      </div>
+    </div>
+  </header>
+
+  <!-- STICKY TOP TABS (7 MODULAR TABS) -->
+  <nav class="nav-wrap no-print">
+    <div class="tabs" id="mainTabBar">
+      <button class="tab-btn active" type="button" data-tab="instructions">1. निर्देश</button>
+      <button class="tab-btn" type="button" data-tab="profile">2. प्रोफाइल</button>
+      <button class="tab-btn" type="button" data-tab="students">3. छात्र व BGT</button>
+      <button class="tab-btn" type="button" data-tab="timetable">4. टाइम-टेबल</button>
+      <button class="tab-btn" type="button" data-tab="rooms">5. कक्ष व ऑटोमेशन</button>
+      <button class="tab-btn" type="button" data-tab="print">6. प्रिंट व रिपोर्ट</button>
+      <button class="tab-btn" type="button" data-tab="duty">7. वीक्षण ड्यूटी</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ===================================================== -->
+    <!-- TAB 1: INSTRUCTIONS, MODE SWITCH & SYSTEM HEALTH -->
+    <!-- ===================================================== -->
+    <section id="tab-instructions" class="tab-page active">
+      <div class="card">
+        <div class="card-head">
+          <h2>1. निर्देश एवं डैशबोर्ड (5-File Modular Edition v3.0)</h2>
+          <div class="bar" style="margin:0;">
+            <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+            <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
+            <button type="button" data-goto="students">शुरू करें → छात्र व BGT</button>
+          </div>
+        </div>
+
+        <div class="grid-4" id="dashOverviewStats" style="margin-bottom:12px;"></div>
+        <div id="healthCheckBox" class="ok-box">सिस्टम जाँच चल रही है...</div>
+
+        <div class="info-box">
+          <div><strong>5-फ़ाइल मॉड्यूलर आर्किटेक्चर (Zero-Breakage):</strong> <code>index.html</code> (ढाँचा) • <code>style.css</code> (A4 डिज़ाइन) • <code>parsers.js</code> (BGT/Excel/Staff रीडर) • <code>seating.js</code> (सीटिंग व ड्यूटी इंजन) • <code>reports.js</code> (प्रिंट व टैब्स)। एक फ़ाइल अपडेट करने से बाकी 4 फ़ाइलें 100% सुरक्षित रहती हैं।</div>
+        </div>
+
+        <h3>राज्य के किसी भी विद्यालय के लिए 4 सरल चरण</h3>
+        <ol style="margin-top:4px; padding-left:20px;">
+          <li><strong>नया स्कूल शुरू करें:</strong> ऊपर <strong>🆕 नया विद्यालय (Blank Setup)</strong> दबाएँ ताकि डेमो नाम/कोड पूरी तरह हट जाएँ।</li>
+          <li><strong>टैब 3 (छात्र व BGT):</strong> शाला दर्पण की <strong>BGT.pdf</strong> अपलोड करें—स्कूल नाम, NIC, UDISE व कक्षा 6–12 के छात्र–छात्रा अपने-आप भर जाएँगे। फिर ज़रूरत अनुसार कक्षा/सेक्शन की Excel/PDF रोल लिस्ट अपलोड करें (डमी NSO रोल `001`/`02`/`101` स्वतः हट जाते हैं)।</li>
+          <li><strong>टैब 4 व 5 (टाइम-टेबल व कक्ष):</strong> टाइम-टेबल फ़ीड करें (समान कक्षाओं वाली तारीख़ों का <strong>Auto Date-Group</strong> अपने-आप बनता है), हर कक्ष की क्षमता डालें (Auto-Grid व Anti-Adjacent संतुलन सहित) और <strong>⚡ 1-क्लिक पूरा सीटिंग प्लान</strong> दबाएँ।</li>
+          <li><strong>टैब 6 व 7 (प्रिंट व वीक्षण ड्यूटी):</strong> <strong>1 A4 पेज पर दोनों पारियों का संयुक्त रूम चार्ट</strong>, मास्टर सारणी, द्वार पर्ची, PEEO उपस्थिति प्रपत्र और <strong>3-स्तरीय वीक्षण ड्यूटी आदेश</strong> सीधे A4 में प्रिंट करें।</li>
+        </ol>
+
+        <h3>लैपटॉप व iPhone पर डेटा सिंक करने का तरीका</h3>
+        <ul style="margin-top:4px; padding-left:20px;">
+          <li><strong>एक डिवाइस से दूसरे डिवाइस पर डेटा ले जाना:</strong> ऊपर <strong>Backup JSON</strong> दबाएँ, वह छोटी फ़ाइल WhatsApp/Drive से दूसरे डिवाइस पर भेजें और वहाँ <strong>Restore JSON</strong> से खोल लें।</li>
+          <li><strong>iPhone App की तरह चलाना:</strong> GitHub Pages का लाइव लिंक iPhone Safari में खोलें → नीचे <strong>Share (↑) → Add to Home Screen</strong> करें।</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: SCHOOL PROFILE & STREAM FILTER -->
+    <!-- ===================================================== -->
+    <section id="tab-profile" class="tab-page">
+      <div class="card">
+        <div class="card-head">
+          <h2>2. विद्यालय एवं परीक्षा प्रोफ़ाइल</h2>
+          <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+        </div>
+
+        <div class="grid-2">
+          <div><label>विद्यालय का नाम (हिन्दी)</label><input type="text" id="pSchoolHi" placeholder="उदा. राजकीय उच्च माध्यमिक विद्यालय..." /></div>
+          <div><label>School Name (English / Stamp)</label><input type="text" id="pSchoolEn" placeholder="e.g. GSSS ADARSH NAGAR" /></div>
+          <div><label>परीक्षा का नाम</label><input type="text" id="pExam" /></div>
+          <div><label>सत्र (Session)</label><input type="text" id="pSession" /></div>
+          <div><label>ब्लॉक (Block)</label><input type="text" id="pBlock" /></div>
+          <div><label>जिला (District)</label><input type="text" id="pDistrict" /></div>
+          <div><label>राज्य (State)</label><input type="text" id="pState" /></div>
+          <div><label>PEEO / UCEEO कार्यालय नाम</label><input type="text" id="pPeeo" /></div>
+          <div><label>विद्यालय NIC कोड</label><input type="text" id="pNic" /></div>
+          <div><label>UDISE कोड</label><input type="text" id="pUdise" /></div>
+          <div><label>DDO कोड</label><input type="text" id="pDdo" /></div>
+          <div><label>बोर्ड / स्कूल कोड</label><input type="text" id="pBoardCode" /></div>
+          <div><label>संस्था प्रधान / प्रधानाचार्य नाम</label><input type="text" id="pPrincipal" /></div>
+          <div><label>केन्द्राधीक्षक नाम</label><input type="text" id="pSuper" /></div>
+          <div><label>परीक्षा प्रभारी नाम</label><input type="text" id="pIncharge" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>कक्षा 11 एवं 12 संकाय / विषय फ़िल्टर (Stream Filter)</h2>
+          <button class="btn-ok save-trigger" type="button">💾 Save Stream</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>विद्यालय में संचालित संकाय चुनें (केवल कक्षा 11 व 12 पर लागू)</label>
+            <select id="pStreamPreset">
+              <option value="SCIENCE">Science Stream (विज्ञान संकाय)</option>
+              <option value="ARTS">Arts Stream (कला संकाय)</option>
+              <option value="COMMERCE">Commerce Stream (वाणिज्य संकाय)</option>
+              <option value="AGRI">Agriculture Stream (कृषि संकाय)</option>
+              <option value="ALL">All Streams (सभी विषय दिखाएँ)</option>
+              <option value="CUSTOM">Custom (नीचे चुने हुए विषय)</option>
+            </select>
+          </div>
+          <div>
+            <label>अतिरिक्त/कस्टम विषय (कॉमा से अलग करके)</label>
+            <input type="text" id="pCustomSubjects" placeholder="उदा. भौतिक विज्ञान, रसायन विज्ञान, जीव विज्ञान" />
+          </div>
+        </div>
+        <div class="hint">नोट: कक्षा 6 से 10 के सभी सामान्य विषय हमेशा सक्रिय रहेंगे; यह फ़िल्टर केवल कक्षा 11–12 के वैकल्पिक विषयों पर लागू होता है।</div>
+        <div class="chip-grid" id="streamSubjectChips"></div>
+
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0 10px;" />
+        <div style="font-weight:700;font-size:13px;color:var(--navy);">विद्यालय में संचालित वोकेशनल ट्रेड (NSQF — कक्षा 9 से 12 हेतु)</div>
+        <div class="hint">Format 7A अपलोड करते ही आपके विद्यालय के ट्रेड स्वतः चुन लिए जाएँगे; आप यहाँ से मैन्युअल भी बदल सकते हैं।</div>
+        <div class="chip-grid" id="vocTradeChips"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: STUDENT DATA, BGT PDF & MULTI-SECTION ROLLS -->
+    <!-- ===================================================== -->
+    <section id="tab-students" class="tab-page">
+      <div class="card">
+        <div class="card-head">
+          <h2>3. छात्र डेटा, शाला दर्पण BGT व क्लास-सेक्शन रोल नंबर</h2>
+          <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+        </div>
+
+        <div class="grid-4" id="stuStatsBar" style="margin-bottom:12px;"></div>
+
+        <!-- STEP 1: BGT UPLOAD -->
+        <div class="upload-zone bgt-zone">
+          <div style="font-weight:800;color:var(--green);margin-bottom:8px;">
+            <span class="step-badge" style="background:var(--green);">STEP 1</span>
+            शाला दर्पण BGT (Boys–Girls–Total) अपलोड करें (.pdf / .xls / .xlsx / .csv)
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>BGT रिपोर्ट फ़ाइल चुनें (Class Wise Student Report)</label>
+              <input type="file" id="bgtFileInput" accept=".pdf,.xls,.xlsx,.csv,.tsv,.html,.htm,.txt" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <div id="bgtUploadMsg" class="hint" style="font-weight:700;color:var(--green);margin:0;">
+                BGT.pdf अपलोड करते ही स्कूल प्रोफ़ाइल + कक्षा 6–12 के छात्र, छात्रा व कुल संख्या ऑटो-भर जाएँगे।
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: SMART NSO DUMMY FILTER & MULTI-SECTION BULK UPLOAD -->
+        <div class="upload-zone">
+          <div style="font-weight:800;color:var(--navy);margin-bottom:8px;">
+            <span class="step-badge">STEP 2</span>
+            क्लास/सेक्शन रोल नंबर अपलोड एवं NSO डमी सीरीज़ फ़िल्टर (.xls / .xlsx / .csv / .pdf)
+          </div>
+          <div class="grid-4">
+            <div>
+              <label>डमी NSO रोल नंबर ऑटो-हटाएँ?</label>
+              <select id="nsoDummyFilterOn">
+                <option value="YES">हाँ (0 से शुरू या मुख्य सीरीज़ से बाहर के डमी रोल हटाएँ)</option>
+                <option value="NO">नहीं (केवल मैन्युअल NSO सूची उपयोग करें)</option>
+              </select>
+            </div>
+            <div>
+              <label>डमी NSO अधिकतम सीमा (जैसे 001–200)</label>
+              <input type="number" id="nsoDummyMax" min="0" value="200" placeholder="200" />
+            </div>
+            <div>
+              <label>थोक अपलोड (एक साथ या एक कक्षा की फ़ाइल)</label>
+              <input type="file" id="sdStudentFile" accept=".xls,.xlsx,.html,.htm,.csv,.tsv,.txt,.pdf" />
+            </div>
+            <div>
+              <label>थोक अपलोड हेतु कक्षा / सेक्शन</label>
+              <div style="display:flex;gap:4px;">
+                <select id="sdTargetClass" style="flex:2;">
+                  <option value="AUTO">Auto Detect</option>
+                  <option value="6">Cl-6</option><option value="7">Cl-7</option><option value="8">Cl-8</option>
+                  <option value="9">Cl-9</option><option value="10">Cl-10</option><option value="11">Cl-11</option><option value="12">Cl-12</option>
+                </select>
+                <input type="text" id="sdTargetSection" value="A" placeholder="Sec" style="flex:1;min-width:45px;" />
+              </div>
+            </div>
+          </div>
+          <div id="sdUploadMsg" class="hint" style="font-weight:700;color:var(--navy);"></div>
+          <div class="hint">
+            • <strong>शाला दर्पण `.xls` फ़ुल सपोर्ट:</strong> इनपुट बॉक्स वाले रोल नंबर सीधे पढ़े जाते हैं। यदि NSO छात्र को <code>001</code>, <code>02</code> या <code>101</code> जैसा डमी रोल मिला है, तो ऐप उसे ऑटो-अलग कर देता है।<br />
+            • नीचे तालिका में <strong>हर कक्षा व सेक्शन (जैसे 9-A, 9-B, 9-C) के सामने लगे 📤 बटन</strong> से सीधे उसकी अलग Excel/PDF अपलोड करें।
+          </div>
+        </div>
+
+        <!-- STEP 2B: VOCATIONAL FORMAT 7A UPLOAD (OPTIONAL) -->
+        <div class="upload-zone" style="background:#f5f3ff;border-color:#7c3aed;">
+          <div style="font-weight:800;color:#5b21b6;margin-bottom:8px;">
+            <span class="step-badge" style="background:#6d28d9;">STEP 2B (वैकल्पिक)</span>
+            शाला दर्पण वोकेशनल फ़ॉर्मेट 7A अपलोड करें (.pdf / .xls / .xlsx / .csv)
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Vocational Format 7A फ़ाइल चुनें (कक्षा 9–12 ट्रेड-वार छात्र सूची)</label>
+              <input type="file" id="voc7aFileInput" accept=".pdf,.xls,.xlsx,.csv,.tsv,.html,.htm,.txt" />
+            </div>
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div id="voc7aUploadMsg" class="hint" style="font-weight:700;color:#5b21b6;margin:0;flex:1;">
+                जिन विद्यालयों में वोकेशनल ट्रेड चलते हैं, वे Format 7A अपलोड करें—SRNO से रोल नंबर ऑटो-लिंक होकर ट्रेड-वार छात्र व प्रश्न-पत्र गिनती अलग हो जाएगी।
+              </div>
+              <button class="btn-del" type="button" id="btnClearVoc7a">Clear 7A</button>
+            </div>
+          </div>
+          <div id="vocSummaryBox" style="margin-top:8px;"></div>
+        </div>
+
+        <input type="file" id="rowFileInput" accept=".xls,.xlsx,.html,.htm,.csv,.tsv,.txt,.pdf" style="display:none" />
+
+        <!-- STEP 3: MANUAL ALLOTMENT & RECONCILIATION -->
+        <div style="font-weight:800;color:var(--navy);margin:10px 0 6px;">
+          <span class="step-badge">STEP 3</span>
+          क्लास व सेक्शन-वाइज़ रोल नंबर आवंटन, BGT मिलान एवं मैन्युअल सुधार
+        </div>
+
+        <div class="bar">
+          <button class="btn-sec" type="button" id="btnAddClassRow">+ Add Class</button>
+          <button class="btn-sec" type="button" id="btnAddSectionRow">+ Add Section (A/B/C)</button>
+          <button class="btn-ok" type="button" id="btnAutoRollAll">Auto Roll Series (601, 701...)</button>
+          <button class="btn-sec" type="button" id="btnSyncRollFromBgt">BGT से Roll End अपडेट करें</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:58px;">कक्षा</th>
+                <th style="width:52px;">सेक्शन</th>
+                <th style="width:65px;">छात्र</th>
+                <th style="width:65px;">छात्रा</th>
+                <th style="width:60px;">BGT कुल</th>
+                <th style="width:80px;">Roll Start</th>
+                <th style="width:80px;">Roll End</th>
+                <th>NSO रोल नं. (कॉमा से)</th>
+                <th style="width:100px;">Active / मिलान</th>
+                <th style="width:92px;">फ़ाइल / हटाएँ</th>
+              </tr>
+            </thead>
+            <tbody id="classTableBody"></tbody>
+          </table>
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--navy);">अपलोड किए गए छात्रों की सूची देखें / NSO बदलें (<span id="rosterCountSpan">0</span>)</summary>
+          <div class="bar" style="margin-top:8px;">
+            <input type="text" id="rosterSearch" placeholder="नाम / रोल नं. / कक्षा खोजें..." style="max-width:260px;" />
+            <button class="btn-del" type="button" id="btnClearRoster">Clear Uploaded Roster</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>कक्षा</th><th>सेक्शन</th><th>रोल नं.</th><th>नाम</th><th>पिता का नाम</th><th>लिंग</th><th>NSO स्थिति</th></tr>
+              </thead>
+              <tbody id="rosterTableBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 4: TIMETABLE & AUTO DATE-GROUPING -->
+    <!-- ===================================================== -->
+    <section id="tab-timetable" class="tab-page">
+      <div class="card">
+        <div class="card-head">
+          <h2>4. परीक्षा टाइम-टेबल (6–8 व 9–12 अलग-अलग + Auto Date-Grouping)</h2>
+          <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+        </div>
+
+        <div class="bar">
+          <button type="button" id="btnTtGroup68" class="mode-active">कक्षा 6 से 8 टाइम-टेबल</button>
+          <button type="button" id="btnTtGroup912" class="mode-idle">कक्षा 9 से 12 टाइम-टेबल</button>
+          <button type="button" id="btnTtGroupAll" class="mode-idle">संयुक्त दृश्य (6 से 12)</button>
+        </div>
+
+        <div class="bar">
+          <button type="button" id="btnTtModeUpload" class="btn-sec">Option 1: फ़ाइल अपलोड (CSV / Excel / PDF / Image)</button>
+          <button type="button" id="btnTtModeManual" class="btn-sec">Option 2: मैन्युअल फ़ीड करें</button>
+        </div>
+
+        <div id="ttUploadPanel" class="upload-zone">
+          <div class="grid-3">
+            <div>
+              <label>टाइम-टेबल फ़ाइल चुनें (.csv, .xlsx, .xls, .txt, .html, .pdf, .jpg, .png)</label>
+              <input type="file" id="ttFileInput" accept=".csv,.tsv,.txt,.xls,.xlsx,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp" />
+            </div>
+            <div>
+              <label>यह फ़ाइल किस वर्ग की है?</label>
+              <select id="ttFileScope">
+                <option value="6-8">कक्षा 6 से 8 (Upper Primary)</option>
+                <option value="9-12">कक्षा 9 से 12 (Secondary / Sr. Sec.)</option>
+                <option value="ALL">सभी (6 से 12 संयुक्त)</option>
+              </select>
+            </div>
+            <div>
+              <label>अपलोड मोड</label>
+              <select id="ttReplaceMode">
+                <option value="REPLACE_SCOPE">इसी वर्ग का पुराना टाइम-टेबल बदलें</option>
+                <option value="APPEND">मौजूदा टाइम-टेबल में जोड़ें</option>
+              </select>
+            </div>
+          </div>
+          <div id="ttUploadStatus" class="hint" style="font-weight:700;color:var(--navy);"></div>
+          <div id="ttPreviewPane" class="preview-pane" style="display:none;"></div>
+        </div>
+
+        <div id="ttManualPanel" class="upload-zone" style="display:none;">
+          <div class="grid-4">
+            <div><label>दिनांक (Date)</label><input type="date" id="mTtDate" value="2026-11-25" /></div>
+            <div>
+              <label>पारी (Shift)</label>
+              <select id="mTtShift">
+                <option value="प्रथम पारी">प्रथम पारी</option>
+                <option value="द्वितीय पारी">द्वितीय पारी</option>
+              </select>
+            </div>
+            <div>
+              <label>कक्षा (Class)</label>
+              <select id="mTtClass">
+                <option value="6">कक्षा 6</option><option value="7">कक्षा 7</option><option value="8">कक्षा 8</option>
+                <option value="9">कक्षा 9</option><option value="10">कक्षा 10</option><option value="11">कक्षा 11</option><option value="12">कक्षा 12</option>
+              </select>
+            </div>
+            <div><label>समय (Time)</label><input type="text" id="mTtTime" value="प्रातः 09:30 से 12:45" /></div>
+          </div>
+          <div class="bar" style="margin-top:8px;margin-bottom:0;">
+            <select id="mTtVocPreset" style="max-width:250px;" title="वोकेशनल परीक्षा जोड़ने हेतु त्वरित विकल्प">
+              <option value="">— सामान्य विषय लिखें —</option>
+              <option value="Vocational (All Active Trades)">Vocational (सभी सक्रिय ट्रेड)</option>
+              <option value="Vocational: Automobile">Vocational: Automobile</option>
+              <option value="Vocational: Health Care">Vocational: Health Care</option>
+              <option value="Vocational: IT">Vocational: IT</option>
+              <option value="Vocational: Beauty and Wellness">Vocational: Beauty and Wellness</option>
+              <option value="Vocational: Security">Vocational: Security</option>
+              <option value="Vocational: Travel and Tourism">Vocational: Travel and Tourism</option>
+              <option value="Vocational: Retail">Vocational: Retail</option>
+              <option value="Vocational: Electrical & Electronics">Vocational: Electrical &amp; Electronics</option>
+              <option value="Vocational: Micro Irrigation">Vocational: Micro Irrigation</option>
+              <option value="Vocational: Apparel Made-up & Home Furnishing">Vocational: Apparel Made-up &amp; Home Furnishing</option>
+            </select>
+            <input type="text" id="mTtSubject" placeholder="विषय का नाम लिखें (जैसे अंग्रेजी, गणित, Vocational)" style="max-width:300px;" />
+            <button class="btn-ok" type="button" id="btnAddManualTt">+ टाइम-टेबल में जोड़ें</button>
+          </div>
+        </div>
+
+        <h3>ऑटो दिनांक समूह (समान कक्षाओं वाली तारीख़ें — 1 ही सीटिंग प्लान काफ़ी)</h3>
+        <div id="ttAutoGroupBox" class="ok-box"></div>
+
+        <h3>तारीख़ एवं पारी के अनुसार सक्रिय कक्षाएँ व कुल परीक्षार्थी (Live Load)</h3>
+        <div id="ttLoadSummary" class="info-box"></div>
+
+        <div class="bar">
+          <button class="btn-sec" type="button" id="btnAddBlankTt">+ खाली पंक्ति जोड़ें</button>
+          <button class="btn-sec" type="button" id="btnSortTt">दिनांक व पारी क्रमबद्ध करें</button>
+          <button class="btn-del" type="button" id="btnClearTtScope">वर्तमान वर्ग का टाइम-टेबल साफ़ करें</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px;">#</th>
+                <th style="width:128px;">दिनांक</th>
+                <th style="width:120px;">पारी</th>
+                <th style="width:162px;">समय</th>
+                <th style="width:65px;">कक्षा</th>
+                <th>विषय (Stream Filtered)</th>
+                <th style="width:52px;">Del</th>
+              </tr>
+            </thead>
+            <tbody id="ttTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5: UNIVERSAL ROOM DESIGNER & ANTI-ADJACENT ENGINE -->
+    <!-- ===================================================== -->
+    <section id="tab-rooms" class="tab-page">
+      <div class="card">
+        <div class="card-head">
+          <h2>5. यूनिवर्सल कक्ष डिज़ाइनर, Auto-Grid एवं 1-क्लिक ऑटोमेशन</h2>
+          <div class="bar" style="margin:0;">
+            <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+            <button class="btn-hero" type="button" id="btnOneClickGenerate">⚡ 1-क्लिक पूरा सीटिंग प्लान जनरेट करें →</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:10px;">
+          <div>
+            <label>आवश्यकता जाँचने हेतु दिनांक</label>
+            <select id="rmCheckDate"></select>
+          </div>
+          <div>
+            <label>डिफ़ॉल्ट सीटिंग पैटर्न</label>
+            <select id="rmDefaultPattern">
+              <option value="VERTICAL_CONT">1. Vertical Col Alt + Seamless Continue</option>
+              <option value="VERTICAL_ALT">2. Strict Vertical 1 Class / Col</option>
+              <option value="CHECKERBOARD">3. Alternate Seat Mixing</option>
+              <option value="SEQUENTIAL">4. Sequential Block Fill</option>
+            </select>
+          </div>
+          <div>
+            <label>कमरा बदलने पर क्रम पलटें (Flip)</label>
+            <select id="rmFlipRooms">
+              <option value="YES">हाँ (Room 1: A,B → Room 2: B,A)</option>
+              <option value="NO">नहीं</option>
+            </select>
+          </div>
+          <div>
+            <label>बड़ी कक्षा संतुलन (Anti-Adjacent)</label>
+            <select id="rmAntiAdjacent">
+              <option value="YES">हाँ (सभी कक्षों में पार्टनर कक्षा समान बाँटें)</option>
+              <option value="NO">नहीं (पारंपरिक क्रमिक भराव)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="roomCalcSummary"></div>
+
+        <div class="upload-zone" style="padding:10px 12px;">
+          <div style="font-weight:700;font-size:12.5px;color:var(--navy);margin-bottom:6px;">
+            किसी भी स्कूल के लिए त्वरित कक्ष / हॉल जोड़ें (Auto-Grid सहित):
+          </div>
+          <div class="bar" style="margin-bottom:0;">
+            <button class="btn-sec btn-mini" type="button" data-quick-room="6,4,24">+ Room 6×4 (24)</button>
+            <button class="btn-sec btn-mini" type="button" data-quick-room="6,5,30">+ Room 6×5 (30)</button>
+            <button class="btn-sec btn-mini" type="button" data-quick-room="7,5,35">+ Room 7×5 (35)</button>
+            <button class="btn-sec btn-mini" type="button" data-quick-room="8,5,40">+ Room 8×5 (40)</button>
+            <button class="btn-sec btn-mini" type="button" data-quick-room="11,5,55">+ Hall 11×5 (55)</button>
+            <button class="btn-sec btn-mini" type="button" data-quick-room="9,8,69">+ Big Hall 9×8 (69)</button>
+            <button class="btn-ok btn-mini" type="button" id="btnAutoGridAll">✨ Auto-Grid संतुलित करें</button>
+            <button class="btn-sec btn-mini" type="button" id="btnAllRoomsAuto">सभी AUTO मोड करें</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:115px;">कक्ष / हॉल</th>
+                <th style="width:90px;">Wing / Floor</th>
+                <th style="width:80px;">क्षमता (Seats)</th>
+                <th style="width:62px;">Rows</th>
+                <th style="width:62px;">Cols</th>
+                <th style="width:128px;">मोड</th>
+                <th>कक्षा आवंटन (Auto / Pair / Col-wise)</th>
+                <th style="width:50px;">Del</th>
+              </tr>
+            </thead>
+            <tbody id="roomTableBody"></tbody>
+          </table>
+        </div>
+        <div class="hint">
+          • <strong>Anti-Adjacent संतुलन (नया):</strong> जब एक कक्षा बड़ी हो (जैसे 9वीं में 105 और 7वीं में 52), तब यह विकल्प 7वीं को हर कमरे में समान अनुपात में बाँट देता है ताकि आखिरी कमरे में अकेली 9वीं अगल-बगल न बैठे।
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 6: DUAL-ENGINE A4 PRINT & REPORT CENTER -->
+    <!-- ===================================================== -->
+    <section id="tab-print" class="tab-page">
+      <div class="card">
+        <div class="no-print">
+          <div class="card-head">
+            <h2>6. प्रिंट एवं आउटपुट सेंटर (6 आधिकारिक A4 प्रपत्र)</h2>
+            <div class="bar" style="margin:0;">
+              <button class="btn-ok save-trigger" type="button">💾 Save</button>
+              <button class="btn-hero" type="button" id="btnDoPrint">🖨️ Print / Save PDF (A4)</button>
+              <button class="btn-warn" type="button" id="btnOpenPrintWindow">🪟 Open Print Tab</button>
+              <button class="btn-sec" type="button" id="btnDownloadPrintHtml">⬇️ Download A4 HTML</button>
+            </div>
+          </div>
+
+          <div id="iframePrintNotice" class="warn-box" style="display:none;">
+            ⚠️ यह ऐप अभी किसी <strong>Preview / Iframe बॉक्स</strong> में खुला है। <strong>🖨️ Print</strong> या <strong>🪟 Open Print Tab</strong> दबाने पर प्रिंट शीट नई साफ़ विंडो में खुल जाएगी।
+          </div>
+
+          <!-- QUICK AUTO DATE-GROUP PILLS -->
+          <div style="margin-bottom:10px;">
+            <label>त्वरित संयुक्त दिनांक समूह चुनें (1 क्लिक में समान दिनों का प्रिंट लेबल सेट करें):</label>
+            <div class="bar" id="prDateGroupPills" style="margin-bottom:0;"></div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:10px;">
+            <div><label>दिनांक चुनें (Exam Date)</label><select id="prDate"></select></div>
+            <div><label>प्रिंट दिनांक लेबल (Optional, उदा. 25,26,27 नवम्बर)</label><input type="text" id="prDateLabel" placeholder="खाली = चयनित दिनांक" /></div>
+            <div>
+              <label>पारी चुनें (Shift)</label>
+              <select id="prShift">
+                <option value="प्रथम पारी">प्रथम पारी (1st Shift)</option>
+                <option value="द्वितीय पारी">द्वितीय पारी (2nd Shift)</option>
+                <option value="BOTH">दोनों पारियाँ (प्रथम पहले, द्वितीय बाद में)</option>
+              </select>
+            </div>
+            <div>
+              <label>सीटिंग पैटर्न</label>
+              <select id="prPattern">
+                <option value="VERTICAL_CONT">Vertical Alt + Seamless Continue</option>
+                <option value="VERTICAL_ALT">Strict Vertical 1 Class / Col</option>
+                <option value="CHECKERBOARD">Alternate Seat Mixing</option>
+                <option value="SEQUENTIAL">Sequential Block Fill</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div>
+              <label>आउटपुट प्रपत्र चुनें (Output Format)</label>
+              <select id="prFormat">
+                <option value="MASTER">1. मास्टर बैठक व्यवस्था सारणी (Notice Board)</option>
+                <option value="ROOMS_COMBINED">2. कक्ष-वार संयुक्त चार्ट (1 A4 पेज = दोनों पारियाँ साथ)</option>
+                <option value="ROOMS">2B. कक्ष-वार सीटिंग चार्ट (प्रत्येक पारी अलग पेज)</option>
+                <option value="SLIPS">3. कक्ष द्वार चस्पा पर्ची (Gate / Door Slips)</option>
+                <option value="STATE_REPORT">4. राज्यस्तरीय पंजीकृत/उपस्थित/अनुपस्थित प्रपत्र (PEEO)</option>
+                <option value="DUTY_ORDER">5. 3-स्तरीय वीक्षण ड्यूटी आदेश (A4 Order)</option>
+                <option value="ALL_BUNDLE">6. मास्टर + संयुक्त कक्ष-वार चार्ट (एक साथ)</option>
+                <option value="VOC_LIST">7. वोकेशनल ट्रेड-वार छात्र सूची व पेपर सारणी (Format 7A)</option>
+              </select>
+            </div>
+            <div>
+              <label>कक्ष चार्ट पेज-ब्रेक (Room Sheets)</label>
+              <select id="prRoomPageBreak">
+                <option value="YES">हर कक्ष नए A4 पेज पर (1 Room / Page)</option>
+                <option value="NO">कॉम्पैक्ट (एक के नीचे एक)</option>
+              </select>
+            </div>
+            <div>
+              <label>ग्रिड में कक्षा / सेक्शन टैग?</label>
+              <select id="prShowClassTag">
+                <option value="NO">सिर्फ़ रोल नंबर (Clean PDF Style)</option>
+                <option value="YES">रोल नंबर + कक्षा (Cl-9)</option>
+                <option value="SEC">रोल नंबर + कक्षा व सेक्शन (9-A)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="prSummaryBar" class="info-box"></div>
+        </div>
+
+        <div id="printOutputArea"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 7: STAFF MASTER & 3-TIER INVIGILATION DUTY ORDER -->
+    <!-- ===================================================== -->
+    <section id="tab-duty" class="tab-page">
+      <div class="card">
+        <div class="card-head">
+          <h2>7. स्टाफ़ मास्टर एवं 3-स्तरीय वीक्षण ड्यूटी आदेश (Auto Room-Linked)</h2>
+          <div class="bar" style="margin:0;">
+            <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+            <button class="btn-hero" type="button" id="btnPrintDutyOrder">🖨️ वीक्षण ड्यूटी आदेश प्रिंट करें →</button>
+          </div>
+        </div>
+
+        <div class="upload-zone">
+          <div style="font-weight:800;color:var(--navy);margin-bottom:8px;">
+            शाला दर्पण स्टाफ़ फ़ाइल अपलोड करें (<code>Teacher Data.xls</code> / <code>.xlsx</code> / <code>.csv</code>)
+          </div>
+          <div class="grid-3">
+            <div>
+              <label>स्टाफ़ फ़ाइल चुनें (केवल नाम, पद व विषय लिया जाएगा)</label>
+              <input type="file" id="staffFileInput" accept=".xls,.xlsx,.csv,.tsv,.html,.htm,.txt" />
+            </div>
+            <div>
+              <label>बड़े हॉल (≥ 50 सीट) में वीक्षक संख्या</label>
+              <select id="dutyHallInvig">
+                <option value="2">2 वीक्षक (हॉल हेतु अनुशंसित)</option>
+                <option value="1">1 वीक्षक</option>
+              </select>
+            </div>
+            <div>
+              <label>रोटेशन ऑफ़सेट (प्रतिदिन कक्ष बदलने हेतु)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="dutyRotateSeed" min="0" value="0" style="max-width:85px;" />
+                <button class="btn-sec" type="button" id="btnDutyRotateNext">🔄 Rotate</button>
+              </div>
+            </div>
+          </div>
+          <div id="staffUploadMsg" class="hint" style="font-weight:700;color:var(--navy);">
+            सुरक्षा नियम: आधार, पैन, मोबाइल व पता जैसे निजी कॉलम स्वतः छोड़ दिए जाते हैं। <code>Class IV</code> पद अपने-आप <strong>चतुर्थ श्रेणी कर्मचारी</strong> (Tier 3) में वर्गीकृत होता है।
+          </div>
+        </div>
+
+        <div class="bar">
+          <button class="btn-sec" type="button" id="btnAddStaffRow">+ नया कार्मिक जोड़ें</button>
+          <button class="btn-del" type="button" id="btnClearStaff">स्टाफ़ सूची साफ़ करें</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42px;">#</th>
+                <th>कार्मिक का नाम</th>
+                <th>पद (Post)</th>
+                <th>विषय</th>
+                <th style="width:210px;">ड्यूटी श्रेणी (3-Tier / छूट)</th>
+                <th style="width:52px;">Del</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody"></tbody>
+          </table>
+        </div>
+
+        <h3>चयनित दिनांक व पारी का लाइव वीक्षण ड्यूटी पूर्वावलोकन</h3>
+        <div id="dutyLivePreview"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PERSISTENT BOTTOM SAVE & PRINT DOCK (VISIBLE ON ALL 7 TABS) -->
+  <div class="sticky-dock no-print" id="stickyActionDock">
+    <div class="dock-inner">
+      <div class="dock-status" id="dockSaveStatus">✅ सभी 7 टैब सक्रिय</div>
+      <div class="dock-btns">
+        <button class="btn-ok" type="button" id="btnDockSave">💾 Save Data</button>
+        <button type="button" id="btnDockSeating">⚡ सीटिंग देखें</button>
+        <button class="btn-warn" type="button" id="btnDockPrint">🖨️ Print A4</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+</body>
+</html>
