@@ -197,7 +197,7 @@
     return -1;
   }
 
-  // 1. BGT.pdf / Excel Parser
+  // 1. BGT.pdf / Excel Parser (With Upload Safety Shield: Confirm + Undo Snapshot)
   App.Parsers.handleBgtUpload = function (ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
@@ -207,24 +207,10 @@
     App.Parsers.readUniversalFileRows(file).then(function (res) {
       var fullText = res.lines.join("\n");
       var metaUpdated = [];
-
       var mSchool = fullText.match(/([A-Z][A-Z0-9\s\.\-&]{5,})\s*\((\d{5,7})\)/);
-      if (mSchool) {
-        App.state.profile.schoolEn = mSchool[1].trim();
-        if (!App.state.profile.schoolHi) App.state.profile.schoolHi = mSchool[1].trim();
-        if (!App.state.profile.peeo) App.state.profile.peeo = mSchool[1].trim();
-        App.state.profile.nic = mSchool[2].trim();
-        metaUpdated.push("NIC: " + App.state.profile.nic);
-      }
       var mUdise = fullText.match(/\((\d{11})\)/);
-      if (mUdise) { App.state.profile.udise = mUdise[1]; metaUpdated.push("UDISE: " + mUdise[1]); }
       var mDist = fullText.match(/District\s*([A-Za-z ]+?)\s*Block\s*([A-Za-z ]+?)\s*(?:Village|\n|$)/i);
-      if (mDist) {
-        App.state.profile.district = mDist[1].trim();
-        App.state.profile.block = mDist[2].trim();
-      }
       var mSess = fullText.match(/Session\s*[:\-]?\s*(\d{4}-\d{2,4})/i);
-      if (mSess) App.state.profile.session = mSess[1].trim();
 
       var parsedClasses = {};
       res.lines.forEach(function (line) {
@@ -257,9 +243,40 @@
       }
 
       var grandTotal = 0;
+      var clsBreakdown = foundKeys.map(function (ck) {
+        grandTotal += parsedClasses[ck].total;
+        return "कक्षा " + ck + ": " + parsedClasses[ck].total;
+      }).join(", ");
+
+      var confirmMsg = "📋 BGT अपलोड सारांश:\n" +
+        (mSchool ? ("विद्यालय: " + mSchool[1].trim() + " (NIC: " + mSchool[2].trim() + ")\n") : "") +
+        "कक्षा 6–12 कुल छात्र: " + grandTotal + "\n(" + clsBreakdown + ")\n" +
+        "नोट: कक्षा 1–5 को स्वतः छोड़ा गया है।\n\nक्या यह डेटा लागू करें? (गलती होने पर ऊपर '↩️ Undo' उपलब्ध रहेगा)";
+
+      if (!confirm(confirmMsg)) {
+        msgEl.textContent = "BGT अपलोड रद्द किया गया।";
+        ev.target.value = "";
+        return;
+      }
+
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("BGT अपलोड से पूर्व");
+
+      if (mSchool) {
+        App.state.profile.schoolEn = mSchool[1].trim();
+        if (!App.state.profile.schoolHi) App.state.profile.schoolHi = mSchool[1].trim();
+        if (!App.state.profile.peeo) App.state.profile.peeo = mSchool[1].trim();
+        App.state.profile.nic = mSchool[2].trim();
+        metaUpdated.push("NIC: " + App.state.profile.nic);
+      }
+      if (mUdise) { App.state.profile.udise = mUdise[1]; metaUpdated.push("UDISE: " + mUdise[1]); }
+      if (mDist) {
+        App.state.profile.district = mDist[1].trim();
+        App.state.profile.block = mDist[2].trim();
+      }
+      if (mSess) App.state.profile.session = mSess[1].trim();
+
       foundKeys.forEach(function (ck) {
         var info = parsedClasses[ck];
-        grandTotal += info.total;
         var sameRows = App.state.classes.filter(function (c) { return String(c.cls) === ck; });
         if (sameRows.length === 1) {
           sameRows[0].boys = info.boys;
@@ -353,7 +370,7 @@
         });
         if (pdfRolls.length) {
           grouped[defaultCls] = pdfRolls.map(function (rk, idx) {
-            return { cls: defaultCls, sec: targetSec, roll: rk, name: "Student " + (idx + 1), father: "", gender: "Male", nso: false };
+            return { cls: defaultCls, sec: targetSec, srno: "", roll: rk, name: "Student " + (idx + 1), father: "", gender: "Male", nso: false };
           });
         }
       } else {
@@ -392,6 +409,23 @@
         statusEl.textContent = "";
         return;
       }
+
+      var previewTotal = 0;
+      classKeys.forEach(function (ck) { previewTotal += grouped[ck].length; });
+
+      var cMsg = "📋 छात्र रोल सूची अपलोड सारांश:\n" +
+        "फ़ाइल: " + file.name + "\n" +
+        "कक्षा: " + classKeys.join(", ") + " | सेक्शन: " + targetSec + "\n" +
+        "कुल पढ़े गए छात्र: " + previewTotal +
+        (skippedLower ? ("\n(कक्षा 1–5 के " + skippedLower + " छात्र स्वतः छोड़े गए)") : "") +
+        "\n\nक्या यह सूची अपडेट करें? (गलती होने पर ऊपर '↩️ Undo' से वापस ला सकते हैं)";
+
+      if (!confirm(cMsg)) {
+        statusEl.textContent = "रोल सूची अपलोड रद्द किया गया।";
+        return;
+      }
+
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("रोल सूची (" + classKeys.join(",") + "-" + targetSec + ") से पूर्व");
 
       var totalLoaded = 0, totalAutoNso = 0;
 
@@ -442,6 +476,7 @@
       });
 
       App.state.classes.sort(function (a, b) { return (parseInt(a.cls, 10) - parseInt(b.cls, 10)) || String(a.sec).localeCompare(String(b.sec)); });
+      if (App.syncVocationalWithRoster) App.syncVocationalWithRoster();
       App.saveState(false);
       App.renderAll();
       statusEl.textContent = "✅ " + totalLoaded + " छात्र (कक्षा " + classKeys.join(", ") + " • सेक्शन " + targetSec + ") अपलोड हुए" +
@@ -454,7 +489,7 @@
     });
   };
 
-  // 4. Timetable File Uploader
+  // 4. Timetable File Uploader (With Confirm + Undo Snapshot)
   App.Parsers.handleTimetableFile = function (ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
@@ -467,7 +502,7 @@
       var imgUrl = URL.createObjectURL(file);
       prevEl.style.display = "block";
       prevEl.innerHTML = "<div style='font-size:12px;font-weight:700;'>Image Preview (देखकर Option 2 से मैन्युअल फ़ीड करें):</div><img src='" + imgUrl + "' alt='Timetable' />";
-      statusEl.textContent = "इमेज लोड हो गई। Option 2 (मैन्युअल फ़ीड) से तारीख़ व विषय भरें।";
+      statusEl.textContent = "इमेज लोड हो गई। Option 2 (मैन्युअल फ़ीड) या CSV टेम्पलेट से तारीख़ व विषय भरें।";
       ev.target.value = "";
       return;
     }
@@ -534,7 +569,7 @@
 
       if (!extracted.length) {
         statusEl.textContent = /\.pdf$/i.test(fname)
-          ? "PDF में सीधा तालिका डेटा नहीं मिला (स्कैन PDF)—ऊपर प्रीव्यू देखकर Option 2 से मैन्युअल फ़ीड करें।"
+          ? "PDF में टूटे हिंदी फ़ॉन्ट/स्कैन के कारण सीधा तालिका डेटा नहीं मिला — ऊपर 'खाली CSV टेम्पलेट डाउनलोड करें' या Option 2 (मैन्युअल फ़ीड) उपयोग करें।"
           : "⚠️ इस फ़ाइल में वैध टाइम-टेबल पंक्तियाँ नहीं मिलीं।";
         ev.target.value = "";
         return;
@@ -542,6 +577,18 @@
 
       var scope = App.$("ttFileScope").value;
       var mode = App.$("ttReplaceMode").value;
+      var ttConfirm = "📋 टाइम-टेबल अपलोड सारांश:\n" +
+        "कुल मिली प्रविष्टियाँ: " + extracted.length + "\n" +
+        "वर्ग (Scope): " + scope + " | मोड: " + (mode === "REPLACE_SCOPE" ? "इस वर्ग को बदलें" : "मौजूदा में जोड़ें") + "\n\nक्या इसे लागू करें?";
+
+      if (!confirm(ttConfirm)) {
+        statusEl.textContent = "टाइम-टेबल अपलोड रद्द किया गया।";
+        ev.target.value = "";
+        return;
+      }
+
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("टाइम-टेबल अपलोड से पूर्व");
+
       if (mode === "REPLACE_SCOPE") {
         if (scope === "6-8") App.state.timetable = App.state.timetable.filter(function (x) { return ["6", "7", "8"].indexOf(String(x.cls)) === -1; });
         else if (scope === "9-12") App.state.timetable = App.state.timetable.filter(function (x) { return ["9", "10", "11", "12"].indexOf(String(x.cls)) === -1; });
@@ -560,7 +607,7 @@
     });
   };
 
-  // 5. Shala Darpan Staff Uploader (Teacher Data.xls — Privacy-First: Ignores Aadhaar/PAN/Mobile/Address!)
+  // 5. Shala Darpan Staff Uploader (Privacy-First + Official 1-9 Cadre Auto-Sort + Confirm/Undo)
   App.Parsers.handleStaffUpload = function (ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
@@ -603,13 +650,20 @@
         var subj = cSubj !== -1 ? String(row[cSubj] || "").replace(/^---+$/, "—").trim() : "—";
         var pLow = post.toLowerCase();
         var tier = "INVIGILATOR";
-        if (/class\s*iv|peon|चतुर्थ|mts|fourth/i.test(pLow)) {
+        if (/class[\s\-]*iv|class[\s\-]*4|peon|चतुर्थ|mts|fourth/i.test(pLow)) {
           tier = "CLASS4";
           post = "चतुर्थ श्रेणी कर्मचारी";
-        } else if (/principal|प्रधानाचार्य|headmaster|hm\b/i.test(pLow)) {
+        } else if (/principal|प्रधानाचार्य|headmaster|\bhm\b/i.test(pLow) && !/vice|उप/i.test(pLow)) {
           tier = "EXEMPT_SUPER";
         }
-        parsedStaff.push({ name: nm, post: post || "शिक्षक", subject: subj || "—", tier: tier });
+        parsedStaff.push({
+          name: nm,
+          post: post || "अध्यापक",
+          subject: subj || "—",
+          tier: tier,
+          exemptShift: "BOTH",
+          onLeave: false
+        });
       }
 
       if (!parsedStaff.length) {
@@ -618,11 +672,20 @@
         return;
       }
 
+      if (!confirm("📋 स्टाफ़ अपलोड सारांश:\nकुल " + parsedStaff.length + " कार्मिक मिले हैं।\n(आधार/पैन/मोबाइल स्वतः छोड़े गए हैं और सूची 1–9 आधिकारिक कैडर क्रम में लगेगी।)\n\nक्या वर्तमान स्टाफ़ सूची अपडेट करें?")) {
+        msgEl.textContent = "स्टाफ़ अपलोड रद्द किया गया।";
+        ev.target.value = "";
+        return;
+      }
+
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("स्टाफ़ अपलोड से पूर्व");
+
       App.state.staff = parsedStaff;
+      if (App.sortStaffByCadre) App.sortStaffByCadre();
       App.saveState(false);
       App.renderAll();
-      msgEl.textContent = "✅ " + parsedStaff.length + " कार्मिक सुरक्षित रूप से लोड हुए (निजी विवरण जैसे आधार/पैन स्वतः छोड़े गए)।";
-      App.showToast(parsedStaff.length + " कार्मिक लोड हुए!");
+      msgEl.textContent = "✅ " + parsedStaff.length + " कार्मिक सुरक्षित रूप से लोड होकर आधिकारिक कैडर क्रम (1–9) में सेट हो गए।";
+      App.showToast(parsedStaff.length + " कार्मिक कैडर क्रम में लोड हुए!");
       ev.target.value = "";
     }).catch(function (err) {
       msgEl.textContent = "⚠️ " + (err && err.message ? err.message : "स्टाफ़ फ़ाइल पढ़ी नहीं जा सकी।");
@@ -630,7 +693,7 @@
     });
   };
 
-  // 6. Shala Darpan Vocational Format 7A Parser (PDF with watermark cleaning + Excel/CSV)
+  // 6. Shala Darpan Vocational Format 7A Parser (Enhanced watermark/truncated trade cleanup + Confirm/Undo)
   function cleanLineForFormat7A(raw) {
     var s = String(raw || "");
     var mPos = s.search(/\d[a-zA-Z]?\/\d/);
@@ -638,13 +701,19 @@
       var cut = Math.max(0, mPos - 3);
       var head = s.slice(0, cut);
       var tail = s.slice(cut);
-      // Clean stray watermark letters stuck inside DD/MM/YYYY or touching digits (no lookbehind for full iOS Safari support)
       tail = tail.replace(/(\d)[a-zA-Z](?=[\d/])/g, "$1").replace(/(\d)[a-zA-Z](?=[\d/])/g, "$1");
       tail = tail.replace(/(^|[\s/])[a-zA-Z](?=\d)/g, "$1 ");
       tail = tail.replace(/\b(9|10|11|12)\s*[a-z]([A-E])\b/g, "$1 $2");
       s = head + tail;
     }
     return s;
+  }
+
+  function cleanTradeRawText(str) {
+    return String(str || "")
+      .replace(/shala\s*darpan|rajasthan|govt|department/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   App.Parsers.handleFormat7AUpload = function (ev) {
@@ -655,16 +724,8 @@
 
     App.Parsers.readUniversalFileRows(file).then(function (res) {
       var fullText = res.lines.join("\n");
-
-      // Optionally fill school metadata if blank
       var mSchool = fullText.match(/([A-Z][A-Z0-9\s\.\-&]{5,})\s*\((\d{5,7})\)/);
-      if (mSchool) {
-        if (!App.state.profile.schoolEn) App.state.profile.schoolEn = mSchool[1].trim();
-        if (!App.state.profile.schoolHi) App.state.profile.schoolHi = mSchool[1].trim();
-        if (!App.state.profile.nic) App.state.profile.nic = mSchool[2].trim();
-      }
       var mUdise = fullText.match(/\((\d{11})\)/);
-      if (mUdise && !App.state.profile.udise) App.state.profile.udise = mUdise[1];
 
       var records = [];
 
@@ -679,16 +740,16 @@
         for (var a = 0; a < anchors.length; a++) {
           var idx = anchors[a].idx, mm = anchors[a].m;
           var nm = String(mm[3] || "").replace(/\s+/g, " ").replace(/^(?:[a-z]\s+)+/, "").trim();
-          var tail = String(mm[7] || "").trim();
+          var tail = cleanTradeRawText(mm[7] || "");
           var trade = App.normalizeVocationalTrade(tail);
           if (!trade) {
             var prevIdx = a > 0 ? anchors[a - 1].idx : -1;
             var nextIdx = a + 1 < anchors.length ? anchors[a + 1].idx : lines.length;
-            var above = lines.slice(Math.max(prevIdx + 1, idx - 2), idx).join(" ");
-            var below = lines.slice(idx + 1, Math.min(nextIdx, idx + 3)).join(" ");
+            var above = cleanTradeRawText(lines.slice(Math.max(prevIdx + 1, idx - 2), idx).join(" "));
+            var below = cleanTradeRawText(lines.slice(idx + 1, Math.min(nextIdx, idx + 3)).join(" "));
             trade = App.normalizeVocationalTrade(above + " " + tail + " " + below);
           }
-          if (!trade) trade = tail || "Vocational";
+          if (!trade) trade = tail.replace(/[^A-Za-z0-9&\s\-]/g, "").trim() || "Vocational";
           records.push({
             srno: String(mm[2] || "").trim(),
             name: nm,
@@ -698,11 +759,11 @@
             trade: trade,
             roll: "",
             gender: "",
+            father: "",
             nso: false
           });
         }
       } else {
-        // Excel / CSV / HTML Table Format 7A
         var rows = res.rows || [];
         var hdrIdx = 0, hLow = [];
         for (var r = 0; r < Math.min(rows.length, 8); r++) {
@@ -721,7 +782,7 @@
         for (var k = hdrIdx + 1; k < rows.length; k++) {
           var row = rows[k];
           var nm2 = cName !== -1 ? String(row[cName] || "").trim() : "";
-          var trRaw = cVoc !== -1 ? String(row[cVoc] || "").trim() : "";
+          var trRaw = cVoc !== -1 ? cleanTradeRawText(row[cVoc] || "") : "";
           var cl2 = cCls !== -1 ? App.Parsers.detectClassNumber(row[cCls]) : "";
           if (!nm2 || !cl2) continue;
           var normTr = App.normalizeVocationalTrade(trRaw) || trRaw;
@@ -735,6 +796,7 @@
             trade: normTr,
             roll: "",
             gender: "",
+            father: "",
             nso: false
           });
         }
@@ -747,13 +809,34 @@
         return;
       }
 
-      App.state.vocational = records;
-      // Auto-select detected trades in Tab 2
       var foundTrades = [];
       records.forEach(function (rec) {
         if (rec.trade && foundTrades.indexOf(rec.trade) === -1) foundTrades.push(rec.trade);
       });
-      App.state.profile.vocationalTrades = foundTrades;
+
+      if (!confirm("📋 Format 7A वोकेशनल सारांश:\nकुल वोकेशनल छात्र: " + records.length + "\nपता चले ट्रेड: " + foundTrades.join(", ") + "\n\nक्या यह डेटा लागू करें?")) {
+        msgEl.textContent = "Format 7A अपलोड रद्द किया गया।";
+        ev.target.value = "";
+        return;
+      }
+
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("Format 7A अपलोड से पूर्व");
+
+      if (mSchool) {
+        if (!App.state.profile.schoolEn) App.state.profile.schoolEn = mSchool[1].trim();
+        if (!App.state.profile.schoolHi) App.state.profile.schoolHi = mSchool[1].trim();
+        if (!App.state.profile.nic) App.state.profile.nic = mSchool[2].trim();
+      }
+      if (mUdise && !App.state.profile.udise) App.state.profile.udise = mUdise[1];
+
+      App.state.vocational = records;
+      App.state.profile.vocationalTrades = foundTrades.slice();
+      // Add any unrecognized trade cleanly to customVocTrades so it shows in Tab 2
+      foundTrades.forEach(function (tr) {
+        if (App.ALL_VOCATIONAL_TRADES.indexOf(tr) === -1 && App.state.profile.customVocTrades.indexOf(tr) === -1) {
+          App.state.profile.customVocTrades.push(tr);
+        }
+      });
 
       var syncRes = App.syncVocationalWithRoster();
       App.saveState(false);

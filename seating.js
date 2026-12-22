@@ -2,7 +2,7 @@
   "use strict";
 
   // =========================================================================
-  // [CORE 1: STATE, SAFE BINDERS, STORAGE & UNIVERSAL BLANK/DEMO PRESETS]
+  // [CORE 1: STATE, SAFE BINDERS, STORAGE, LOGO & UNDO SAFETY SHIELD]
   // =========================================================================
   App.STORAGE_KEY = "master_exam_seating_offline_v1";
 
@@ -16,6 +16,54 @@
 
   App.deepClone = function (obj) { return JSON.parse(JSON.stringify(obj)); };
 
+  // Built-in Offline B&W Print-Friendly Official Education Emblem (SVG Data URI)
+  App.BUILTIN_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
+      "<circle cx='50' cy='50' r='46' fill='#ffffff' stroke='#000000' stroke-width='3.5'/>" +
+      "<circle cx='50' cy='50' r='39' fill='none' stroke='#000000' stroke-width='1.5' stroke-dasharray='3,2'/>" +
+      "<path d='M50 16 L54 27 L66 27 L56 34 L60 45 L50 38 L40 45 L44 34 L34 27 L46 27 Z' fill='#000000'/>" +
+      "<path d='M22 65 Q36 55 50 63 Q64 55 78 65 L78 76 Q64 67 50 75 Q36 67 22 76 Z' fill='none' stroke='#000000' stroke-width='3'/>" +
+      "<line x1='50' y1='63' x2='50' y2='75' stroke='#000000' stroke-width='2.5'/>" +
+      "<path d='M36 52 Q50 44 64 52' fill='none' stroke='#000000' stroke-width='2'/>" +
+      "<text x='50' y='87' text-anchor='middle' font-family='Arial,sans-serif' font-size='8.5' font-weight='bold' fill='#000000'>VIDYA</text>" +
+    "</svg>"
+  );
+
+  // Undo Safety Stack (protects against accidental file upload / overwrite)
+  App.undoStack = [];
+  App.pushUndoSnapshot = function (label) {
+    try {
+      App.undoStack.push({ label: label || "पिछला डेटा", state: App.deepClone(App.state) });
+      if (App.undoStack.length > 5) App.undoStack.shift();
+      App.updateUndoButton();
+    } catch (e) {}
+  };
+
+  App.updateUndoButton = function () {
+    var btn = App.$("btnTopUndo");
+    if (!btn) return;
+    if (App.undoStack.length > 0) {
+      var last = App.undoStack[App.undoStack.length - 1];
+      btn.style.display = "inline-flex";
+      btn.title = "वापस लाएँ: " + last.label;
+    } else {
+      btn.style.display = "none";
+    }
+  };
+
+  App.undoLastAction = function () {
+    if (!App.undoStack.length) {
+      App.showToast("वापस लाने के लिए कोई पिछला बदलाव उपलब्ध नहीं है।");
+      return;
+    }
+    var snap = App.undoStack.pop();
+    App.state = App.mergeState(snap.state);
+    App.saveState(false);
+    App.updateUndoButton();
+    if (App.renderAll) App.renderAll();
+    App.showToast("↩️ पिछली स्थिति (" + snap.label + ") सफलतापूर्वक वापस आ गई!");
+  };
+
   var toastTimer = null;
   App.showToast = function (msg) {
     var box = App.$("toastBox");
@@ -23,7 +71,7 @@
     box.textContent = msg;
     box.style.display = "block";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { box.style.display = "none"; }, 3000);
+    toastTimer = setTimeout(function () { box.style.display = "none"; }, 3200);
   };
 
   // Safe event binder — prevents any single error from breaking other tabs/buttons
@@ -72,28 +120,66 @@
   ];
 
   App.VOC_TRADE_KEYWORDS = [
-    { trade: "Automobile", keys: ["automobile", "automotive"] },
-    { trade: "Health Care", keys: ["health care", "healthcare"] },
-    { trade: "IT", keys: ["information technology", "it/ites", "ites", "it & ites", "it /", "vocational: it"] },
-    { trade: "Beauty and Wellness", keys: ["beauty", "wellness"] },
-    { trade: "Security", keys: ["security"] },
-    { trade: "Travel and Tourism", keys: ["travel", "tourism"] },
-    { trade: "Retail", keys: ["retail"] },
-    { trade: "Electrical & Electronics", keys: ["electrical", "electronics", "hardware"] },
-    { trade: "Micro Irrigation", keys: ["micro irrigation", "irrigation"] },
-    { trade: "Apparel Made-up & Home Furnishing", keys: ["apparel", "made-up", "made up", "home furnishing", "furnishing"] }
+    { trade: "Automobile", keys: ["automobile", "automotive", "automob", "auto mob", "automo"] },
+    { trade: "Health Care", keys: ["health care", "healthcare", "health c", "healt"] },
+    { trade: "IT", keys: ["information technology", "it/ites", "ites", "it & ites", "it /", "vocational: it", "info tech"] },
+    { trade: "Beauty and Wellness", keys: ["beauty", "wellness", "beaut"] },
+    { trade: "Security", keys: ["security", "securit"] },
+    { trade: "Travel and Tourism", keys: ["travel", "tourism", "touris"] },
+    { trade: "Retail", keys: ["retail", "retai"] },
+    { trade: "Electrical & Electronics", keys: ["electrical", "electronics", "electron", "electri", "hardware"] },
+    { trade: "Micro Irrigation", keys: ["micro irrigation", "irrigation", "irrigat"] },
+    { trade: "Apparel Made-up & Home Furnishing", keys: ["apparel", "made-up", "made up", "home furnishing", "furnishing", "appare"] }
   ];
 
+  App.getAllVocationalTrades = function () {
+    var list = App.ALL_VOCATIONAL_TRADES.slice();
+    var custom = (App.state && App.state.profile && Array.isArray(App.state.profile.customVocTrades))
+      ? App.state.profile.customVocTrades : [];
+    custom.forEach(function (tr) {
+      var clean = String(tr || "").trim();
+      if (clean && list.indexOf(clean) === -1) list.push(clean);
+    });
+    return list;
+  };
+
   App.normalizeVocationalTrade = function (rawText) {
-    var t = String(rawText || "").replace(/[^a-zA-Z0-9&/\s\-]/g, " ").toLowerCase();
+    var raw = String(rawText || "").replace(/[^a-zA-Z0-9&/\s\-]/g, " ").replace(/\s+/g, " ").trim();
+    var t = raw.toLowerCase();
+    // Collapse single stray watermark letter inserted inside known trade words
+    var tCompact = t.replace(/\s+/g, "");
     for (var i = 0; i < App.VOC_TRADE_KEYWORDS.length; i++) {
       var item = App.VOC_TRADE_KEYWORDS[i];
       for (var k = 0; k < item.keys.length; k++) {
-        if (t.indexOf(item.keys[k]) !== -1) return item.trade;
+        var key = item.keys[k];
+        if (t.indexOf(key) !== -1 || tCompact.indexOf(key.replace(/\s+/g, "")) !== -1) return item.trade;
       }
+    }
+    var custom = (App.state && App.state.profile && Array.isArray(App.state.profile.customVocTrades))
+      ? App.state.profile.customVocTrades : [];
+    for (var c = 0; c < custom.length; c++) {
+      var ct = String(custom[c] || "").trim();
+      if (ct && t.indexOf(ct.toLowerCase()) !== -1) return ct;
     }
     if (/\bit\b/.test(t)) return "IT";
     return "";
+  };
+
+  App.shortTradeTag = function (tradeName) {
+    var t = String(tradeName || "").trim();
+    if (!t) return "";
+    var low = t.toLowerCase();
+    if (low.indexOf("auto") !== -1) return "Auto";
+    if (low.indexOf("elect") !== -1) return "Elec";
+    if (low.indexOf("health") !== -1) return "Hlth";
+    if (low === "it" || low.indexOf("information") !== -1) return "IT";
+    if (low.indexOf("beauty") !== -1) return "Bty";
+    if (low.indexOf("secur") !== -1) return "Sec";
+    if (low.indexOf("travel") !== -1) return "Trvl";
+    if (low.indexOf("retail") !== -1) return "Retl";
+    if (low.indexOf("irrig") !== -1) return "Irri";
+    if (low.indexOf("apparel") !== -1) return "Appr";
+    return t.slice(0, 5);
   };
 
   App.detectVocationalFilter = function (subjectStr) {
@@ -106,6 +192,14 @@
         if (matchedTrades.indexOf(item.trade) === -1) matchedTrades.push(item.trade);
       }
     });
+    var custom = (App.state && App.state.profile && Array.isArray(App.state.profile.customVocTrades))
+      ? App.state.profile.customVocTrades : [];
+    custom.forEach(function (ct) {
+      var clean = String(ct || "").trim();
+      if (clean && low.indexOf(clean.toLowerCase()) !== -1 && matchedTrades.indexOf(clean) === -1) {
+        matchedTrades.push(clean);
+      }
+    });
     if (/\bit\b/i.test(raw) && /vocational|nsqf|trade/i.test(raw) && matchedTrades.indexOf("IT") === -1) {
       matchedTrades.push("IT");
     }
@@ -116,10 +210,66 @@
     if (isGenericVoc) {
       var activeT = (App.state.profile && Array.isArray(App.state.profile.vocationalTrades) && App.state.profile.vocationalTrades.length)
         ? App.state.profile.vocationalTrades.slice()
-        : App.ALL_VOCATIONAL_TRADES.slice();
+        : App.getAllVocationalTrades();
       return { isVoc: true, mode: "ALL_ACTIVE", trades: activeT };
     }
     return { isVoc: false, trades: [] };
+  };
+
+  App.getShiftOfficers = function (shiftName) {
+    var p = App.state.profile || {};
+    var isSecond = String(shiftName || "").indexOf("द्वितीय") !== -1 || String(shiftName || "").indexOf("2") !== -1;
+    var sup = (isSecond && p.superintendent2 && String(p.superintendent2).trim())
+      ? String(p.superintendent2).trim()
+      : String(p.superintendent || "").trim();
+    var inc = (isSecond && p.incharge2 && String(p.incharge2).trim())
+      ? String(p.incharge2).trim()
+      : String(p.incharge || "").trim();
+    return {
+      principal: String(p.principal || "प्रधानाचार्य").trim(),
+      superintendent: sup,
+      incharge: inc
+    };
+  };
+
+  App.getActiveLogoSrc = function () {
+    var mode = (App.state.ui && App.state.ui.prLogoMode) || "BUILTIN";
+    if (mode === "NONE") return "";
+    if (mode === "CUSTOM") {
+      return (App.state.profile && App.state.profile.logoDataUrl) ? App.state.profile.logoDataUrl : App.BUILTIN_LOGO_SVG;
+    }
+    return App.BUILTIN_LOGO_SVG;
+  };
+
+  // =========================================================================
+  // [STAFF CADRE HIERARCHY (1 TO 9 OFFICIAL RAJASTHAN GOVT SCHOOL ORDER)]
+  // =========================================================================
+  App.getStaffCadreRank = function (postStr, tier) {
+    var raw = String(postStr || "").trim();
+    var low = raw.toLowerCase();
+    if (tier === "CLASS4" || /class[\s\-]*iv|class[\s\-]*4|fourth|चतुर्थ|mts|peon/i.test(low)) return 9;
+    if (/vice[\s\-]*principal|उप[\s\-]*प्रधानाचार्य|vp\b/i.test(low)) return 2;
+    if (/principal|प्रधानाचार्य|head[\s\-]*master|प्रधानाध्यापक|\bhm\b/i.test(low)) return 1;
+    if (/lecturer|व्याख्याता|प्राध्यापक|1st\s*gr|i\s*gr|grade[\s\-]*i\b|school\s*lect/i.test(low)) return 3;
+    if (/senior\s*teacher|sr\.?\s*teacher|वरिष्ठ\s*अध्यापक|2nd\s*gr|ii\s*gr|grade[\s\-]*ii\b|वरिष्ठ\s*शारीरिक|sr\.?\s*pti|वरिष्ठ\s*कंप्यूटर|senior\s*computer|librarian\s*(ii|2)/i.test(low)) return 4;
+    if (/level[\s\-]*2|l[\s\-]*2\b|लेवल[\s\-]*2|लेवल[\s\-]*द्वितीय/i.test(low)) return 5;
+    if (/level[\s\-]*1|l[\s\-]*1\b|लेवल[\s\-]*1|लेवल[\s\-]*प्रथम|pti|शारीरिक\s*शिक्षक|physical|basic\s*computer|बेसिक\s*कंप्यूटर|computer\s*instructor|कंप्यूटर\s*अनुदेशक|librarian|पुस्तकालयाध्यक्ष/i.test(low)) return 6;
+    if (/vocational|व्यावसायिक|\bvt\b|trainer|प्रशिक्षक/i.test(low)) return 7;
+    if (/lab\s*ass|प्रयोगशाला|ldc|udc|कनिष्ठ\s*सहायक|वरिष्ठ\s*सहायक|assistant|aao|aso|clerk|मंत्रालयिक|ministerial|junior\s*assistant|senior\s*assistant/i.test(low)) return 8;
+    if (/3rd\s*gr|iii\s*gr|grade[\s\-]*iii|अध्यापक|teacher|शिक्षक/i.test(low)) return 5.5;
+    return 6.5;
+  };
+
+  App.sortStaffByCadre = function () {
+    if (!Array.isArray(App.state.staff)) return;
+    App.state.staff.forEach(function (st, idx) { st._origIdx = idx; });
+    App.state.staff.sort(function (a, b) {
+      var ra = App.getStaffCadreRank(a.post, a.tier);
+      var rb = App.getStaffCadreRank(b.post, b.tier);
+      if (ra !== rb) return ra - rb;
+      return (a._origIdx || 0) - (b._origIdx || 0);
+    });
+    App.state.staff.forEach(function (st) { delete st._origIdx; });
   };
 
   // Fictional Universal Demo Data (Safe for sharing across Rajasthan schools!)
@@ -127,7 +277,8 @@
     profile: {
       schoolHi: "राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर",
       schoolEn: "GSSS ADARSH NAGAR",
-      exam: "अर्द्ध वार्षिक परीक्षा 2026-27",
+      examType: "अर्द्धवार्षिक परीक्षा",
+      exam: "अर्द्धवार्षिक परीक्षा 2026-27",
       session: "2026-27",
       block: "आदर्श ब्लॉक",
       district: "जयपुर",
@@ -135,15 +286,19 @@
       peeo: "GSSS ADARSH NAGAR",
       nic: "100001",
       udise: "08000000001",
-      ddo: "10001",
+      ddo: "",
       boardCode: "1100001",
       principal: "प्रधानाचार्य",
       superintendent: "श्री रमेश शर्मा",
+      superintendent2: "",
       incharge: "श्री सुरेश वर्मा",
+      incharge2: "",
       streamPreset: "SCIENCE",
       selectedSubjects: App.STREAM_PRESETS.SCIENCE.slice(),
       customSubjects: "",
-      vocationalTrades: []
+      vocationalTrades: [],
+      customVocTrades: [],
+      logoDataUrl: ""
     },
     classes: [
       { cls: "6", sec: "A", boys: 25, girls: 27, bgtTotal: 52, start: 601, end: 652, nso: "", exactRolls: null },
@@ -187,28 +342,28 @@
       { date: "2026-12-05", shift: "द्वितीय पारी", time: "अपराह्न 01:15 से 04:30", cls: "12", subject: "भौतिक विज्ञान" }
     ],
     rooms: [
-      { name: "Room No. 01", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [] },
-      { name: "Room No. 02", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "11,9", colClasses: [] },
-      { name: "Room No. 03", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [] },
-      { name: "Room No. 04", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,10", colClasses: [] },
-      { name: "Room No. 05", wing: "Hall", rows: 9, cols: 8, maxSeats: 69, mode: "AUTO", pair: "9,11,7", colClasses: [] },
-      { name: "Room No. 06", wing: "Hall", rows: 11, cols: 5, maxSeats: 55, mode: "AUTO", pair: "7,9", colClasses: [] },
-      { name: "Room No. 07", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [] },
-      { name: "Room No. 10", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "6,9", colClasses: [] }
+      { name: "Room No. 01", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 02", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "11,9", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 03", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 04", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,10", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 05", wing: "Hall", rows: 9, cols: 8, maxSeats: 69, mode: "AUTO", pair: "9,11,7", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 06", wing: "Hall", rows: 11, cols: 5, maxSeats: 55, mode: "AUTO", pair: "7,9", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 07", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
+      { name: "Room No. 10", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "6,9", colClasses: [], invigCount: "AUTO" }
     ],
     staff: [
-      { name: "श्री रमेश शर्मा", post: "Principal / व्याख्याता", subject: "अंग्रेजी", tier: "EXEMPT_SUPER" },
-      { name: "श्री सुरेश वर्मा", post: "व्याख्याता (I Gr.)", subject: "रसायन विज्ञान", tier: "EXEMPT_INCHARGE" },
-      { name: "सुश्री पूजा मीणा", post: "वरिष्ठ अध्यापक (II Gr.)", subject: "विज्ञान", tier: "INVIGILATOR" },
-      { name: "श्री महेश पाटीदार", post: "अध्यापक (III Gr.) L-2", subject: "गणित/विज्ञान", tier: "INVIGILATOR" },
-      { name: "श्रीमती कविता जोशी", post: "अध्यापक (III Gr.) L-2", subject: "हिन्दी", tier: "INVIGILATOR" },
-      { name: "श्री दिनेश चौहान", post: "अध्यापक (III Gr.) L-1", subject: "सामान्य", tier: "INVIGILATOR" },
-      { name: "श्रीमती सुनीता पटेल", post: "अध्यापक (III Gr.) L-2", subject: "सामाजिक विज्ञान", tier: "INVIGILATOR" },
-      { name: "श्री राजेन्द्र सिंह", post: "अध्यापक (III Gr.) L-2", subject: "संस्कृत", tier: "INVIGILATOR" },
-      { name: "सुश्री अंजलि जैन", post: "प्रयोगशाला सहायक", subject: "विज्ञान", tier: "INVIGILATOR" },
-      { name: "श्री प्रकाश कुमार", post: "अध्यापक (III Gr.) L-1", subject: "सामान्य", tier: "INVIGILATOR" },
-      { name: "श्री विक्रम सिंह", post: "अध्यापक (III Gr.) L-2", subject: "अंग्रेजी", tier: "INVIGILATOR" },
-      { name: "श्री मोहन लाल", post: "चतुर्थ श्रेणी कर्मचारी", subject: "—", tier: "CLASS4" }
+      { name: "श्री रमेश शर्मा", post: "प्रधानाचार्य (Principal)", subject: "अंग्रेजी", tier: "EXEMPT_SUPER", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री सुरेश वर्मा", post: "व्याख्याता (I Gr.)", subject: "रसायन विज्ञान", tier: "EXEMPT_INCHARGE", exemptShift: "BOTH", onLeave: false },
+      { name: "सुश्री पूजा मीणा", post: "वरिष्ठ अध्यापक (II Gr.)", subject: "विज्ञान", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री महेश पाटीदार", post: "अध्यापक लेवल-2 (III Gr.)", subject: "गणित/विज्ञान", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्रीमती कविता जोशी", post: "अध्यापक लेवल-2 (III Gr.)", subject: "हिन्दी", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्रीमती सुनीता पटेल", post: "अध्यापक लेवल-2 (III Gr.)", subject: "सामाजिक विज्ञान", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री राजेन्द्र सिंह", post: "अध्यापक लेवल-2 (III Gr.)", subject: "संस्कृत", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री विक्रम सिंह", post: "अध्यापक लेवल-2 (III Gr.)", subject: "अंग्रेजी", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री दिनेश चौहान", post: "अध्यापक लेवल-1 (III Gr.)", subject: "सामान्य", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री प्रकाश कुमार", post: "अध्यापक लेवल-1 (III Gr.)", subject: "सामान्य", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "सुश्री अंजलि जैन", post: "प्रयोगशाला सहायक", subject: "विज्ञान", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false },
+      { name: "श्री मोहन लाल", post: "चतुर्थ श्रेणी कर्मचारी", subject: "—", tier: "CLASS4", exemptShift: "BOTH", onLeave: false }
     ],
     ui: {
       activeTab: "instructions",
@@ -219,6 +374,10 @@
       defaultPattern: "VERTICAL_CONT",
       flipRooms: "YES",
       antiAdjacent: "YES",
+      rmDistMode: "SEQUENTIAL_FILL",
+      rmVocMode: "NORMAL_TAG",
+      rmAvoidOrphan: "YES",
+      skippedRoomsByDate: {},
       prDate: "2026-12-05",
       prDateLabel: "",
       prShift: "प्रथम पारी",
@@ -226,9 +385,20 @@
       prFormat: "ROOMS_COMBINED",
       prRoomPageBreak: "YES",
       prShowClassTag: "NO",
+      prLogoMode: "BUILTIN",
+      dutyInvigMode: "AUTO",
       dutyHallInvig: "2",
+      dutyAvoidSubject: false,
       dutyRotateSeed: 0,
-      attendancePresent: {}
+      attendancePresent: {},
+      awClassSec: "ALL",
+      awLayout: "MARKET_FOLD",
+      awExamType: "AUTO",
+      awMarksCols: "TWO",
+      awSubject: "",
+      awMaxMarks: "",
+      awPassMarks: "",
+      awShowFather: "YES"
     }
   };
 
@@ -245,15 +415,20 @@
     blank.profile.boardCode = "";
     blank.profile.principal = "प्रधानाचार्य";
     blank.profile.superintendent = "";
+    blank.profile.superintendent2 = "";
     blank.profile.incharge = "";
+    blank.profile.incharge2 = "";
+    blank.profile.logoDataUrl = "";
     blank.classes = ["6", "7", "8", "9", "10", "11", "12"].map(function (c) {
       return { cls: c, sec: "A", boys: 0, girls: 0, bgtTotal: 0, start: parseInt(c, 10) * 100 + 1, end: 0, nso: "", exactRolls: null };
     });
     blank.roster = [];
     blank.vocational = [];
     blank.profile.vocationalTrades = [];
+    blank.profile.customVocTrades = [];
     blank.staff = [];
     blank.ui.attendancePresent = {};
+    blank.ui.skippedRoomsByDate = {};
     blank.ui.prDateLabel = "";
     return blank;
   };
@@ -275,21 +450,31 @@
       return Object.assign({ cls: "6", sec: "A", boys: 0, girls: 0, bgtTotal: null, start: 0, end: 0, nso: "", exactRolls: null }, c);
     }) : base.classes;
     var mergedRooms = Array.isArray(src.rooms) && src.rooms.length ? src.rooms.map(function (r) {
-      return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [] }, r);
+      return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO" }, r);
     }) : base.rooms;
     var mergedStaff = Array.isArray(src.staff) ? src.staff.map(function (st) {
-      return Object.assign({ name: "", post: "", subject: "—", tier: "INVIGILATOR" }, st);
+      var obj = Object.assign({ name: "", post: "", subject: "—", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false }, st);
+      if (obj.tier === "CLASS4" && /peon|चपरासी/i.test(obj.post || "")) obj.post = "चतुर्थ श्रेणी कर्मचारी";
+      return obj;
     }) : base.staff;
 
+    var mergedProfile = Object.assign(base.profile, src.profile || {});
+    if (!Array.isArray(mergedProfile.customVocTrades)) mergedProfile.customVocTrades = [];
+    if (!Array.isArray(mergedProfile.vocationalTrades)) mergedProfile.vocationalTrades = [];
+
+    var mergedUi = Object.assign(base.ui, src.ui || {});
+    if (!mergedUi.skippedRoomsByDate || typeof mergedUi.skippedRoomsByDate !== "object") mergedUi.skippedRoomsByDate = {};
+    if (!mergedUi.attendancePresent || typeof mergedUi.attendancePresent !== "object") mergedUi.attendancePresent = {};
+
     return {
-      profile: Object.assign(base.profile, src.profile || {}),
+      profile: mergedProfile,
       classes: mergedClasses,
       roster: Array.isArray(src.roster) ? src.roster : [],
       vocational: Array.isArray(src.vocational) ? src.vocational : [],
       timetable: Array.isArray(src.timetable) ? src.timetable : base.timetable,
       rooms: mergedRooms,
       staff: mergedStaff,
-      ui: Object.assign(base.ui, src.ui || {})
+      ui: mergedUi
     };
   };
 
@@ -420,7 +605,6 @@
     return { classes: classes, timing: timings.join(" / "), subjByCls: subjByCls };
   };
 
-  // Auto Date-Grouping: Groups exam dates that share identical classes in 1st & 2nd shift
   App.getAutoDateGroups = function () {
     var dates = App.getUniqueExamDates();
     var map = {}, order = [];
@@ -442,7 +626,7 @@
   };
 
   // =========================================================================
-  // [CORE 3: AUTO-GRID CALCULATOR, STUDENT POOLS & ANTI-ADJACENT SEATING]
+  // [CORE 3: AUTO-GRID, STUDENT POOLS, ROOM SKIP, SMART DIST & VOC MODES]
   // =========================================================================
   App.suggestAutoGrid = function (capacity) {
     var cap = Math.max(1, parseInt(capacity, 10) || 35);
@@ -473,8 +657,32 @@
     return set;
   };
 
+  App.isRoomSkippedForDate = function (dateVal, roomName) {
+    if (!dateVal || !roomName) return false;
+    var map = (App.state.ui && App.state.ui.skippedRoomsByDate) || {};
+    var arr = map[dateVal];
+    return Array.isArray(arr) && arr.indexOf(String(roomName)) !== -1;
+  };
+
+  App.toggleRoomSkipForDate = function (dateVal, roomName, isSkipped) {
+    if (!dateVal || !roomName) return;
+    if (!App.state.ui.skippedRoomsByDate) App.state.ui.skippedRoomsByDate = {};
+    var arr = Array.isArray(App.state.ui.skippedRoomsByDate[dateVal]) ? App.state.ui.skippedRoomsByDate[dateVal].slice() : [];
+    var key = String(roomName);
+    var pos = arr.indexOf(key);
+    if (isSkipped && pos === -1) arr.push(key);
+    if (!isSkipped && pos !== -1) arr.splice(pos, 1);
+    App.state.ui.skippedRoomsByDate[dateVal] = arr;
+  };
+
   App.buildActiveStudentPools = function () {
     var pools = {}, nsoByCls = {}, statsByCls = {};
+    // Build quick roster lookup for student names (used in Room Attendance Sheet)
+    var nameLookup = {};
+    (App.state.roster || []).forEach(function (r) {
+      if (r.cls && r.roll) nameLookup[String(r.cls) + "|" + String(r.roll)] = r;
+    });
+
     App.state.classes.forEach(function (c) {
       var cn = String(c.cls || "").trim();
       if (!cn) return;
@@ -496,7 +704,11 @@
             nsoByCls[cn].push({ roll: String(rStr), numRoll: rNum });
             secNso++;
           } else {
-            pools[cn].push({ cls: cn, sec: c.sec || "A", roll: String(rStr), numRoll: rNum });
+            var rInfo = nameLookup[cn + "|" + String(rStr)];
+            pools[cn].push({
+              cls: cn, sec: c.sec || "A", roll: String(rStr), numRoll: rNum,
+              name: rInfo ? (rInfo.name || "") : "", father: rInfo ? (rInfo.father || "") : ""
+            });
             secActive++;
           }
         });
@@ -515,7 +727,11 @@
             nsoByCls[cn].push({ roll: rStr, numRoll: rNum });
             secNso++;
           } else {
-            pools[cn].push({ cls: cn, sec: c.sec || "A", roll: rStr, numRoll: rNum });
+            var rInfo2 = nameLookup[cn + "|" + rStr];
+            pools[cn].push({
+              cls: cn, sec: c.sec || "A", roll: rStr, numRoll: rNum,
+              name: rInfo2 ? (rInfo2.name || "") : "", father: rInfo2 ? (rInfo2.father || "") : ""
+            });
             secActive++;
           }
         }
@@ -548,6 +764,7 @@
       if (match) {
         v.roll = String(match.roll || "");
         v.gender = match.gender || v.gender || "";
+        v.father = match.father || v.father || "";
         v.nso = Boolean(match.nso);
         if (v.roll) linked++;
       }
@@ -571,8 +788,7 @@
     });
     if (!filtered.length) return null;
 
-    // Group by trade so different trades get separate pool keys (different question papers!)
-    var byTrade = {}, tradeOrder = [], boys = 0, girls = 0, unlinkedRolls = 0;
+    var byTrade = {}, tradeOrder = [], allSorted = [], boys = 0, girls = 0, unlinkedRolls = 0;
     filtered.forEach(function (v) {
       var tr = v.trade || "Vocational";
       if (!byTrade[tr]) { byTrade[tr] = []; tradeOrder.push(tr); }
@@ -581,24 +797,29 @@
       var rollDisp = hasRoll ? String(v.roll).trim() : ("SR-" + String(v.srno || ""));
       var numR = parseInt(hasRoll ? v.roll : v.srno, 10) || 0;
       if (v.gender === "Female") girls++; else if (v.gender === "Male") boys++;
-      byTrade[tr].push({
+      var stObj = {
         cls: String(clsStr),
         sec: v.sec || "A",
         roll: rollDisp,
         numRoll: numR,
         srno: String(v.srno || ""),
         name: v.name || "",
+        father: v.father || "",
         trade: tr
-      });
+      };
+      byTrade[tr].push(stObj);
+      allSorted.push(stObj);
     });
 
     tradeOrder.forEach(function (tr) {
       byTrade[tr].sort(function (a, b) { return a.numRoll - b.numRoll; });
     });
+    allSorted.sort(function (a, b) { return a.numRoll - b.numRoll; });
 
     return {
       byTrade: byTrade,
       tradeOrder: tradeOrder,
+      allSorted: allSorted,
       total: filtered.length,
       boys: boys,
       girls: girls,
@@ -619,16 +840,27 @@
     });
     return order.map(function (k) {
       var grp = byKey[k], arr = grp.list, cn = grp.cls;
-      var firstNum = arr[0].numRoll, lastNum = arr[arr.length - 1].numRoll;
+      var sortedByRoll = arr.slice().sort(function (a, b) { return a.numRoll - b.numRoll; });
+      var firstSt = sortedByRoll[0], lastSt = sortedByRoll[sortedByRoll.length - 1];
+      var firstNum = firstSt.numRoll, lastNum = lastSt.numRoll;
       var skippedNso = grp.trade ? [] : (nsoByCls[cn] || []).filter(function (x) {
         return x.numRoll >= firstNum && x.numRoll <= lastNum;
       }).map(function (x) { return x.roll; });
+
+      var rangeStr = firstSt.roll === lastSt.roll ? firstSt.roll : (firstSt.roll + "-" + lastSt.roll);
+      var spanSize = (lastNum >= firstNum && firstNum > 0) ? (lastNum - firstNum + 1) : arr.length;
+      var isNonContiguous = Boolean(grp.trade && spanSize > arr.length + 1);
+      if (isNonContiguous) {
+        rangeStr += " (चयनित " + arr.length + " — केवल " + grp.trade + ")";
+      }
+
       return {
         cls: cn,
         trade: grp.trade,
-        firstRoll: arr[0].roll,
-        lastRoll: arr[arr.length - 1].roll,
-        range: arr[0].roll + "-" + arr[arr.length - 1].roll,
+        firstRoll: firstSt.roll,
+        lastRoll: lastSt.roll,
+        range: rangeStr,
+        nonContiguous: isNonContiguous,
         count: arr.length,
         nso: skippedNso.join(", ")
       };
@@ -642,33 +874,45 @@
     var pools = built.pools, nsoByCls = built.nsoByCls, statsByCls = built.statsByCls;
     var flipRooms = App.state.ui.flipRooms !== "NO";
     var antiAdjacent = App.state.ui.antiAdjacent !== "NO";
+    var distMode = App.state.ui.rmDistMode || "SEQUENTIAL_FILL";
+    var vocMode = App.state.ui.rmVocMode || "NORMAL_TAG";
+    var avoidOrphan = App.state.ui.rmAvoidOrphan !== "NO";
 
-    // Trade-aware pool expansion for Vocational exams (excludes Non-Vocational students!)
+    // Trade-aware pool expansion for Vocational exams
     var activeClasses = [];
     var vocUnlinkedCount = 0;
     var vocTradeTotals = {};
+    var hasVocInShift = false;
+    var separateTradePools = {}; // tradeName -> [poolKeys]
 
     rawActiveClasses.forEach(function (cn) {
       var vf = App.detectVocationalFilter(meta.subjByCls[cn]);
       if (vf.isVoc) {
         var vInfo = App.getVocationalClassPool(cn, vf.trades);
         if (vInfo && vInfo.total > 0) {
+          hasVocInShift = true;
           vocUnlinkedCount += vInfo.unlinkedRolls;
           vInfo.tradeOrder.forEach(function (tr) {
-            var pKey = cn + "::" + tr;
-            pools[pKey] = vInfo.byTrade[tr].slice();
-            activeClasses.push(pKey);
             vocTradeTotals[tr] = (vocTradeTotals[tr] || 0) + vInfo.byTrade[tr].length;
           });
-          // Adjust shift-specific registered stats for PEEO attendance report
           statsByCls[cn] = {
-            boys: vInfo.boys,
-            girls: vInfo.girls,
-            bgtTotal: vInfo.total,
-            total: vInfo.total,
-            active: vInfo.total,
-            nsoCount: 0
+            boys: vInfo.boys, girls: vInfo.girls, bgtTotal: vInfo.total,
+            total: vInfo.total, active: vInfo.total, nsoCount: 0
           };
+
+          if (vocMode === "NORMAL_TAG") {
+            // Keep whole class together in normal roll-number order; seats carry .trade tags!
+            pools[cn] = vInfo.allSorted.slice();
+            activeClasses.push(cn);
+          } else {
+            vInfo.tradeOrder.forEach(function (tr) {
+              var pKey = cn + "::" + tr;
+              pools[pKey] = vInfo.byTrade[tr].slice();
+              activeClasses.push(pKey);
+              if (!separateTradePools[tr]) separateTradePools[tr] = [];
+              separateTradePools[tr].push(pKey);
+            });
+          }
           return;
         }
       }
@@ -678,6 +922,70 @@
     var totalEligible = 0;
     activeClasses.forEach(function (c) { totalEligible += (pools[c] ? pools[c].length : 0); });
 
+    // Determine room capacities & active (non-skipped) rooms
+    var roomInfos = App.state.rooms.map(function (rm, idx) {
+      var rows = Math.max(1, parseInt(rm.rows, 10) || 7);
+      var cols = Math.max(1, parseInt(rm.cols, 10) || 5);
+      var gridTotal = rows * cols;
+      var maxSeats = (parseInt(rm.maxSeats, 10) > 0 && parseInt(rm.maxSeats, 10) <= gridTotal) ? parseInt(rm.maxSeats, 10) : gridTotal;
+      var skipped = App.isRoomSkippedForDate(dateVal, rm.name);
+      return { idx: idx, rm: rm, rows: rows, cols: cols, maxSeats: maxSeats, skipped: skipped };
+    });
+
+    var usableRooms = roomInfos.filter(function (ri) { return !ri.skipped; });
+    var isSeparateTradeMode = (hasVocInShift && vocMode === "SEPARATE_ROOM" && Object.keys(separateTradePools).length > 1);
+
+    // Build room fill order & per-room cap based on distMode (safe fallback during SEPARATE_ROOM)
+    var fillOrderIndices = usableRooms.map(function (ri) { return ri.idx; });
+    var roomTargetCapMap = {};
+
+    if (!isSeparateTradeMode && totalEligible > 0 && usableRooms.length > 0) {
+      if (distMode === "BEST_FIT") {
+        // Choose smallest number of rooms (largest first until remaining fits tightly in smallest sufficient room)
+        var remBest = totalEligible;
+        var avail = usableRooms.slice();
+        var chosen = [];
+        while (remBest > 0 && avail.length > 0) {
+          // Find smallest single room that can finish remBest
+          var finishers = avail.filter(function (x) { return x.maxSeats >= remBest; });
+          if (finishers.length > 0) {
+            finishers.sort(function (a, b) { return a.maxSeats - b.maxSeats; });
+            chosen.push(finishers[0]);
+            remBest = 0;
+            break;
+          }
+          // Otherwise pick largest room to minimize total room count
+          avail.sort(function (a, b) { return b.maxSeats - a.maxSeats; });
+          chosen.push(avail[0]);
+          remBest -= avail[0].maxSeats;
+          avail.shift();
+        }
+        chosen.sort(function (a, b) { return a.idx - b.idx; });
+        fillOrderIndices = chosen.map(function (x) { return x.idx; });
+      } else if (distMode === "AUTO_BALANCE") {
+        // Determine minimum rooms needed sequentially, then distribute proportionally across them
+        var neededRooms = [], capSum = 0;
+        for (var u = 0; u < usableRooms.length; u++) {
+          neededRooms.push(usableRooms[u]);
+          capSum += usableRooms[u].maxSeats;
+          if (capSum >= totalEligible) break;
+        }
+        fillOrderIndices = neededRooms.map(function (x) { return x.idx; });
+        if (capSum > totalEligible && neededRooms.length > 1) {
+          var remToDist = totalEligible, remCap = capSum;
+          neededRooms.forEach(function (nr, pos) {
+            var target = (pos === neededRooms.length - 1)
+              ? remToDist
+              : Math.min(nr.maxSeats, Math.round(remToDist * (nr.maxSeats / remCap)));
+            target = Math.max(1, Math.min(nr.maxSeats, target));
+            roomTargetCapMap[nr.idx] = target;
+            remToDist -= target;
+            remCap -= nr.maxSeats;
+          });
+        }
+      }
+    }
+
     function pickNextAvailable(preferList, startIdx, roomQuota) {
       for (var i = 0; i < preferList.length; i++) {
         var cand = preferList[(startIdx + i) % preferList.length];
@@ -685,7 +993,6 @@
         var withinQuota = !roomQuota || roomQuota[cand] == null || roomQuota[cand] > 0;
         if (hasLeft && withinQuota) return cand;
       }
-      // Fallback ignoring soft quota
       for (var j = 0; j < preferList.length; j++) {
         var cand2 = preferList[(startIdx + j) % preferList.length];
         if (pools[cand2] && pools[cand2].length > 0) return cand2;
@@ -693,14 +1000,30 @@
       return "";
     }
 
-    var roomsOut = [], totalSeated = 0;
+    // Prepare output array aligned to App.state.rooms indices
+    var roomsOut = roomInfos.map(function (ri) {
+      var emptyMat = [];
+      for (var r0 = 0; r0 < ri.rows; r0++) {
+        var rowA = [];
+        for (var c0 = 0; c0 < ri.cols; c0++) rowA.push(null);
+        emptyMat.push(rowA);
+      }
+      return {
+        room: ri.rm, rows: ri.rows, cols: ri.cols, maxSeats: ri.maxSeats,
+        skipped: ri.skipped, matrix: emptyMat, colLabels: [], count: 0,
+        summaryRows: [], singleClassWarn: false
+      };
+    });
 
-    for (var rIdx = 0; rIdx < App.state.rooms.length; rIdx++) {
-      var rm = App.state.rooms[rIdx];
-      var rows = Math.max(1, parseInt(rm.rows, 10) || 7);
-      var cols = Math.max(1, parseInt(rm.cols, 10) || 5);
-      var gridTotal = rows * cols;
-      var maxSeats = (parseInt(rm.maxSeats, 10) > 0 && parseInt(rm.maxSeats, 10) <= gridTotal) ? parseInt(rm.maxSeats, 10) : gridTotal;
+    var totalSeated = 0;
+    var sepTradeOrder = Object.keys(separateTradePools);
+    var sepTradeCursor = 0;
+
+    for (var fi = 0; fi < fillOrderIndices.length; fi++) {
+      var rIdx = fillOrderIndices[fi];
+      var ri = roomInfos[rIdx];
+      var rm = ri.rm, rows = ri.rows, cols = ri.cols;
+      var maxSeats = roomTargetCapMap[rIdx] != null ? roomTargetCapMap[rIdx] : ri.maxSeats;
 
       var matrix = [];
       for (var rr = 0; rr < rows; rr++) {
@@ -709,30 +1032,65 @@
         matrix.push(rArr);
       }
 
-      var totalRemainingNow = 0;
-      activeClasses.forEach(function (c) { totalRemainingNow += (pools[c] ? pools[c].length : 0); });
+      // Filter candidate classes for this room (supports SEPARATE_ROOM trade isolation)
+      var candidatePoolKeys = activeClasses.slice();
+      if (isSeparateTradeMode) {
+        while (sepTradeCursor < sepTradeOrder.length) {
+          var trKey = sepTradeOrder[sepTradeCursor];
+          var trPools = separateTradePools[trKey] || [];
+          var hasAnyInTrade = trPools.some(function (pk) { return pools[pk] && pools[pk].length > 0; });
+          if (hasAnyInTrade) {
+            candidatePoolKeys = trPools.slice();
+            break;
+          }
+          sepTradeCursor++;
+        }
+        if (sepTradeCursor >= sepTradeOrder.length) {
+          // Non-vocational classes remaining if any
+          candidatePoolKeys = activeClasses.filter(function (pk) { return pk.indexOf("::") === -1 && pools[pk] && pools[pk].length > 0; });
+        }
+      }
 
-      var liveClasses = activeClasses.filter(function (c) { return pools[c] && pools[c].length > 0; });
+      var totalRemainingNow = 0;
+      candidatePoolKeys.forEach(function (c) { totalRemainingNow += (pools[c] ? pools[c].length : 0); });
+      if (totalRemainingNow === 0) continue;
+
+      var liveClasses = candidatePoolKeys.filter(function (c) { return pools[c] && pools[c].length > 0; });
       liveClasses.sort(function (a, b) { return (pools[b].length - pools[a].length); });
 
       var roomClassList = [];
       if (rm.mode === "MANUAL_PAIR") {
         roomClassList = String(rm.pair || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
       } else {
-        roomClassList = liveClasses.length ? liveClasses.slice() : activeClasses.slice();
+        roomClassList = liveClasses.length ? liveClasses.slice() : candidatePoolKeys.slice();
       }
-      if (flipRooms && rIdx % 2 === 1 && roomClassList.length >= 2 && rm.mode !== "MANUAL_COLS") {
+      if (flipRooms && fi % 2 === 1 && roomClassList.length >= 2 && rm.mode !== "MANUAL_COLS") {
         roomClassList = roomClassList.slice(1).concat(roomClassList[0]);
       }
 
-      // Proportional Partner Quota for Anti-Adjacent Balancing in AUTO mode
+      // Proportional Partner Quota for Anti-Adjacent Balancing + Avoid Orphan 1-2 Students
       var roomQuota = null;
-      if (antiAdjacent && rm.mode === "AUTO" && liveClasses.length >= 2 && totalRemainingNow > maxSeats) {
+      var hasMoreRoomsAfter = (fi < fillOrderIndices.length - 1);
+      if (antiAdjacent && rm.mode === "AUTO" && liveClasses.length >= 2 && totalRemainingNow > maxSeats && hasMoreRoomsAfter) {
         roomQuota = {};
         var seatsTarget = Math.min(maxSeats, totalRemainingNow);
         liveClasses.forEach(function (c) {
           var exactShare = Math.round(seatsTarget * (pools[c].length / totalRemainingNow));
-          roomQuota[c] = Math.max(Math.min(pools[c].length, rows), exactShare);
+          var q = Math.max(Math.min(pools[c].length, rows), exactShare);
+          // Avoid Orphan: don't leave just 1 or 2 lonely students of class c for next room
+          if (avoidOrphan && pools[c].length > q && (pools[c].length - q) <= 2 && q > 3) {
+            q = Math.max(1, q - (3 - (pools[c].length - q)));
+          }
+          roomQuota[c] = q;
+        });
+      } else if (avoidOrphan && rm.mode === "AUTO" && liveClasses.length >= 2 && totalRemainingNow > maxSeats && hasMoreRoomsAfter) {
+        roomQuota = {};
+        liveClasses.forEach(function (c) {
+          var q2 = Math.min(pools[c].length, maxSeats);
+          if (pools[c].length > q2 && (pools[c].length - q2) <= 2 && q2 > 3) {
+            q2 = q2 - (3 - (pools[c].length - q2));
+          }
+          roomQuota[c] = q2;
         });
       }
 
@@ -744,7 +1102,7 @@
           colLabels.push("Mix");
           for (var r1 = 0; r1 < rows; r1++) {
             if (seatsPlaced >= maxSeats) break;
-            var clsPick = pickNextAvailable(roomClassList, cbIdx, roomQuota) || pickNextAvailable(activeClasses, cbIdx, null);
+            var clsPick = pickNextAvailable(roomClassList, cbIdx, roomQuota) || pickNextAvailable(candidatePoolKeys, cbIdx, null);
             cbIdx++;
             if (clsPick && pools[clsPick] && pools[clsPick].length) {
               var st1 = pools[clsPick].shift();
@@ -758,7 +1116,7 @@
           colLabels.push("Seq");
           for (var r2 = 0; r2 < rows; r2++) {
             if (seatsPlaced >= maxSeats) break;
-            var seqCls = pickNextAvailable(roomClassList, 0, null) || pickNextAvailable(activeClasses, 0, null);
+            var seqCls = pickNextAvailable(roomClassList, 0, null) || pickNextAvailable(candidatePoolKeys, 0, null);
             if (seqCls && pools[seqCls] && pools[seqCls].length) {
               var st2 = pools[seqCls].shift();
               matrix[r2][c2] = st2; seatedInRoom.push(st2); seatsPlaced++;
@@ -775,15 +1133,15 @@
           } else {
             chosenColCls = pickNextAvailable(pairForRoom, col, roomQuota) ||
                            pickNextAvailable(roomClassList, col, roomQuota) ||
-                           pickNextAvailable(activeClasses, col, null);
+                           pickNextAvailable(candidatePoolKeys, col, null);
           }
-          colLabels.push(chosenColCls ? (chosenColCls.indexOf("::") !== -1 ? ("Cl-" + chosenColCls.split("::")[0] + " " + chosenColCls.split("::")[1].slice(0, 4)) : ("Cl-" + chosenColCls)) : "—");
+          colLabels.push(chosenColCls ? (chosenColCls.indexOf("::") !== -1 ? ("Cl-" + chosenColCls.split("::")[0] + " " + App.shortTradeTag(chosenColCls.split("::")[1])) : ("Cl-" + chosenColCls)) : "—");
 
           for (var row = 0; row < rows; row++) {
             if (seatsPlaced >= maxSeats) break;
             var seatCls = chosenColCls;
             if (pattern === "VERTICAL_CONT" && (!seatCls || !pools[seatCls] || pools[seatCls].length === 0)) {
-              seatCls = pickNextAvailable(roomClassList, col + 1, roomQuota) || pickNextAvailable(activeClasses, 0, null);
+              seatCls = pickNextAvailable(roomClassList, col + 1, roomQuota) || pickNextAvailable(candidatePoolKeys, 0, null);
             }
             if (seatCls && pools[seatCls] && pools[seatCls].length > 0) {
               var student = pools[seatCls].shift();
@@ -796,12 +1154,12 @@
 
       totalSeated += seatedInRoom.length;
       var sumRows = App.summarizeRoomAlloc(seatedInRoom, nsoByCls);
-      roomsOut.push({
-        room: rm, rows: rows, cols: cols, maxSeats: maxSeats,
-        matrix: matrix, colLabels: colLabels, count: seatedInRoom.length,
-        summaryRows: sumRows,
+      roomsOut[rIdx] = {
+        room: rm, rows: rows, cols: cols, maxSeats: ri.maxSeats,
+        skipped: false, matrix: matrix, colLabels: colLabels, count: seatedInRoom.length,
+        summaryRows: sumRows, seatedList: seatedInRoom,
         singleClassWarn: (sumRows.length === 1 && seatedInRoom.length > rows)
-      });
+      };
     }
 
     var remaining = 0;
@@ -810,22 +1168,50 @@
     return {
       date: dateVal, shiftName: shiftName, timing: meta.timing,
       activeClasses: rawActiveClasses, poolKeys: activeClasses, subjByCls: meta.subjByCls, statsByCls: statsByCls,
-      vocUnlinkedCount: vocUnlinkedCount, vocTradeTotals: vocTradeTotals,
+      vocUnlinkedCount: vocUnlinkedCount, vocTradeTotals: vocTradeTotals, hasVocInShift: hasVocInShift,
       totalEligible: totalEligible, totalSeated: totalSeated, remaining: remaining, roomsOut: roomsOut
     };
   };
 
   // =========================================================================
-  // [CORE 4: 3-TIER INVIGILATION DUTY ALLOCATION ENGINE]
+  // [CORE 4: 3-TIER INVIGILATION DUTY ENGINE (SHIFT-AWARE, 1/2 INVIG, LEAVE)]
   // =========================================================================
+  App.isExemptInShift = function (staffObj, shiftName) {
+    var scope = staffObj.exemptShift || "BOTH";
+    if (scope === "BOTH") return true;
+    var isFirst = String(shiftName || "").indexOf("प्रथम") !== -1 || String(shiftName || "").indexOf("1") !== -1;
+    if (scope === "S1") return isFirst;
+    if (scope === "S2") return !isFirst;
+    return true;
+  };
+
   App.generateDutyRoster = function (alloc) {
     var staff = Array.isArray(App.state.staff) ? App.state.staff : [];
-    var hallInvigCount = parseInt(App.state.ui.dutyHallInvig, 10) === 1 ? 1 : 2;
+    var invigMode = App.state.ui.dutyInvigMode || (parseInt(App.state.ui.dutyHallInvig, 10) === 1 ? "ONE" : "AUTO");
+    var avoidSubj = Boolean(App.state.ui.dutyAvoidSubject);
     var seed = Math.max(0, parseInt(App.state.ui.dutyRotateSeed, 10) || 0);
 
-    var tier1Exempt = staff.filter(function (s) { return s.tier && s.tier.indexOf("EXEMPT") === 0; });
-    var tier2Pool = staff.filter(function (s) { return s.tier === "INVIGILATOR"; });
-    var tier3Class4 = staff.filter(function (s) { return s.tier === "CLASS4"; });
+    var onLeaveList = [];
+    var tier1Exempt = [];
+    var dedicatedRelievers = [];
+    var tier2Pool = [];
+    var tier3Class4 = [];
+
+    staff.forEach(function (s) {
+      if (s.onLeave) { onLeaveList.push(s); return; }
+      if (s.tier === "CLASS4") { tier3Class4.push(s); return; }
+      if (s.tier === "EXEMPT_RELIEVER") {
+        if (App.isExemptInShift(s, alloc.shiftName)) dedicatedRelievers.push(s);
+        else tier2Pool.push(s);
+        return;
+      }
+      if (s.tier && s.tier.indexOf("EXEMPT") === 0) {
+        if (App.isExemptInShift(s, alloc.shiftName)) tier1Exempt.push(s);
+        else tier2Pool.push(s);
+        return;
+      }
+      tier2Pool.push(s);
+    });
 
     // Rotate invigilators by seed + shift offset
     var shiftOff = alloc.shiftName === "द्वितीय पारी" ? 2 : 0;
@@ -836,33 +1222,66 @@
     }
 
     var activeRooms = alloc.roomsOut.filter(function (rd) { return rd.count > 0; });
-    var cursor = 0;
-    var roomAssignments = activeRooms.map(function (rd) {
-      var needed = rd.maxSeats >= 50 ? hallInvigCount : 1;
-      var assigned = [];
-      for (var k = 0; k < needed; k++) {
-        if (cursor < rotated.length) {
-          assigned.push(rotated[cursor++]);
-        } else {
-          assigned.push({ name: "— (रिक्त / अतिरिक्त वीक्षक लगाएँ)", post: "", subject: "" });
-        }
+    var roomNeeds = activeRooms.map(function (rd) {
+      var override = rd.room && rd.room.invigCount ? String(rd.room.invigCount) : "AUTO";
+      if (override === "1") return 1;
+      if (override === "2") return 2;
+      if (invigMode === "ONE") return 1;
+      if (invigMode === "TWO") return 2;
+      return (rd.maxSeats >= 50 || rd.count >= 40) ? 2 : 1;
+    });
+
+    var assignedByRoom = activeRooms.map(function () { return []; });
+    var available = rotated.slice();
+
+    function pickInvigilatorForRoom(rd) {
+      if (!available.length) return null;
+      if (!avoidSubj) return available.shift();
+      // Optional soft preference: avoid teacher whose subject is being examined in this room
+      var roomSubjs = rd.summaryRows.map(function (sr) {
+        return String((alloc.subjByCls && alloc.subjByCls[sr.cls]) || "").toLowerCase();
+      }).join(" ");
+      for (var i = 0; i < available.length; i++) {
+        var tSub = String(available[i].subject || "").toLowerCase().trim();
+        var conflict = tSub && tSub !== "—" && tSub !== "सामान्य" && tSub !== "general" && roomSubjs.indexOf(tSub) !== -1;
+        if (!conflict) return available.splice(i, 1)[0];
       }
+      return available.shift();
+    }
+
+    // PASS 1: Guarantee at least 1 invigilator in every active room first (short-staff safety!)
+    for (var i1 = 0; i1 < activeRooms.length; i1++) {
+      var t1 = pickInvigilatorForRoom(activeRooms[i1]);
+      assignedByRoom[i1].push(t1 || { name: "— (रिक्त / अतिरिक्त वीक्षक लगाएँ)", post: "", subject: "" });
+    }
+
+    // PASS 2: Assign 2nd invigilator to rooms needing 2
+    for (var i2 = 0; i2 < activeRooms.length; i2++) {
+      if (roomNeeds[i2] >= 2) {
+        var t2 = pickInvigilatorForRoom(activeRooms[i2]);
+        assignedByRoom[i2].push(t2 || { name: "— (द्वितीय वीक्षक रिक्त)", post: "", subject: "" });
+      }
+    }
+
+    var roomAssignments = activeRooms.map(function (rd, idx) {
       return {
         roomName: rd.room.name,
         wing: rd.room.wing || "",
         students: rd.count,
+        neededInvig: roomNeeds[idx],
         classesText: rd.summaryRows.map(function (sr) { return sr.cls + "th" + (sr.trade ? ("-" + sr.trade) : "") + " (" + sr.range + ")"; }).join(", "),
-        invigilators: assigned
+        invigilators: assignedByRoom[idx]
       };
     });
 
-    var relievers = rotated.slice(cursor);
+    var relievers = dedicatedRelievers.concat(available);
     return {
       alloc: alloc,
       tier1Exempt: tier1Exempt,
       roomAssignments: roomAssignments,
       relievers: relievers,
-      tier3Class4: tier3Class4
+      tier3Class4: tier3Class4,
+      onLeaveList: onLeaveList
     };
   };
 

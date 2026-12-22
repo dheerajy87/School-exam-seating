@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT &amp; Duty System (Modular v3.0)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v4.0)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -26,10 +26,11 @@
     <div class="header-inner">
       <div class="brand">
         <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-        <p id="hdrSub">अर्द्ध वार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v3.0)</p>
+        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v4.0)</p>
       </div>
       <div class="header-tools no-print">
         <span class="status-pill" id="saveBadge">Ready</span>
+        <button class="btn-hdr-warn" type="button" id="btnTopUndo" style="display:none;" title="पिछली स्थिति वापस लाएँ">↩️ Undo</button>
         <button class="btn-hdr" type="button" id="btnTopSave">💾 Save</button>
         <button class="btn-hdr" type="button" id="btnTopNewSchool">🆕 नया स्कूल</button>
         <button class="btn-hdr" type="button" id="btnTopBackupJson">Backup JSON</button>
@@ -61,7 +62,7 @@
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
         <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (5-File Modular Edition v3.0)</h2>
+          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v4.0)</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
@@ -72,16 +73,20 @@
         <div class="grid-4" id="dashOverviewStats" style="margin-bottom:12px;"></div>
         <div id="healthCheckBox" class="ok-box">सिस्टम जाँच चल रही है...</div>
 
+        <div class="warn-box">
+          <strong>📌 कक्षा 6 से 12 नियम (महत्वपूर्ण):</strong> यह परीक्षा व्यवस्था प्रणाली विशेष रूप से <strong>कक्षा 6 से 12</strong> की परीक्षाओं के लिए बनाई गई है। शाला दर्पण की <code>BGT.pdf</code> या छात्र सूची अपलोड करते समय <strong>कक्षा 1 से 5 के छात्र स्वतः छोड़ दिए जाते हैं</strong> (ताकि प्राथमिक कक्षाओं की गिनती से सीटिंग में भ्रम न हो)।
+        </div>
+
         <div class="info-box">
-          <div><strong>5-फ़ाइल मॉड्यूलर आर्किटेक्चर (Zero-Breakage):</strong> <code>index.html</code> (ढाँचा) • <code>style.css</code> (A4 डिज़ाइन) • <code>parsers.js</code> (BGT/Excel/Staff रीडर) • <code>seating.js</code> (सीटिंग व ड्यूटी इंजन) • <code>reports.js</code> (प्रिंट व टैब्स)। एक फ़ाइल अपडेट करने से बाकी 4 फ़ाइलें 100% सुरक्षित रहती हैं।</div>
+          <div><strong>सुरक्षा एवं प्राइवेसी (100% ऑफलाइन स्टोरेज):</strong> आपका पूरा डेटा केवल आपके ब्राउज़र में सेव रहता है। स्टाफ़ फ़ाइल से आधार, पैन, मोबाइल व पता जैसे निजी कॉलम स्वतः हटा दिए जाते हैं। हर फ़ाइल अपलोड से पहले <strong>Confirm सारांश</strong> दिखता है और गलती होने पर ऊपर <strong>↩️ Undo</strong> बटन से तुरंत पिछली स्थिति वापस लाई जा सकती है।</div>
         </div>
 
         <h3>राज्य के किसी भी विद्यालय के लिए 4 सरल चरण</h3>
         <ol style="margin-top:4px; padding-left:20px;">
           <li><strong>नया स्कूल शुरू करें:</strong> ऊपर <strong>🆕 नया विद्यालय (Blank Setup)</strong> दबाएँ ताकि डेमो नाम/कोड पूरी तरह हट जाएँ।</li>
-          <li><strong>टैब 3 (छात्र व BGT):</strong> शाला दर्पण की <strong>BGT.pdf</strong> अपलोड करें—स्कूल नाम, NIC, UDISE व कक्षा 6–12 के छात्र–छात्रा अपने-आप भर जाएँगे। फिर ज़रूरत अनुसार कक्षा/सेक्शन की Excel/PDF रोल लिस्ट अपलोड करें (डमी NSO रोल `001`/`02`/`101` स्वतः हट जाते हैं)।</li>
-          <li><strong>टैब 4 व 5 (टाइम-टेबल व कक्ष):</strong> टाइम-टेबल फ़ीड करें (समान कक्षाओं वाली तारीख़ों का <strong>Auto Date-Group</strong> अपने-आप बनता है), हर कक्ष की क्षमता डालें (Auto-Grid व Anti-Adjacent संतुलन सहित) और <strong>⚡ 1-क्लिक पूरा सीटिंग प्लान</strong> दबाएँ।</li>
-          <li><strong>टैब 6 व 7 (प्रिंट व वीक्षण ड्यूटी):</strong> <strong>1 A4 पेज पर दोनों पारियों का संयुक्त रूम चार्ट</strong>, मास्टर सारणी, द्वार पर्ची, PEEO उपस्थिति प्रपत्र और <strong>3-स्तरीय वीक्षण ड्यूटी आदेश</strong> सीधे A4 में प्रिंट करें।</li>
+          <li><strong>टैब 2 व 3 (प्रोफ़ाइल, BGT व रोल लिस्ट):</strong> <strong>BGT.pdf</strong> अपलोड करें—स्कूल नाम, NIC, UDISE व कक्षा 6–12 की संख्या स्वतः भर जाएगी। फिर कक्षा/सेक्शन की Excel रोल लिस्ट व (यदि वोकेशनल हो तो) <strong>Format 7A</strong> अपलोड करें।</li>
+          <li><strong>टैब 4 व 5 (टाइम-टेबल व कक्ष):</strong> टाइम-टेबल भरें (या खाली CSV टेम्पलेट डाउनलोड कर अपलोड करें), ज़रूरत अनुसार दिनांक-वार Room Skip, Best-Fit/Auto-Balance और वोकेशनल मोड चुनें।</li>
+          <li><strong>टैब 6 व 7 (प्रिंट व वीक्षण ड्यूटी):</strong> संयुक्त रूम चार्ट, मास्टर सारणी, द्वार पर्ची, <strong>अंक सूची (मार्केट साइज व A4)</strong>, <strong>संयुक्त समय-सारणी</strong>, <strong>प्रश्न-पत्र चेकलिस्ट</strong>, <strong>कक्ष उपस्थिति पत्रक</strong>, <strong>बंडल पर्ची</strong> और <strong>कैडर-वार 3-स्तरीय वीक्षण ड्यूटी आदेश</strong> प्रिंट करें।</li>
         </ol>
 
         <h3>लैपटॉप व iPhone पर डेटा सिंक करने का तरीका</h3>
@@ -89,41 +94,94 @@
           <li><strong>एक डिवाइस से दूसरे डिवाइस पर डेटा ले जाना:</strong> ऊपर <strong>Backup JSON</strong> दबाएँ, वह छोटी फ़ाइल WhatsApp/Drive से दूसरे डिवाइस पर भेजें और वहाँ <strong>Restore JSON</strong> से खोल लें।</li>
           <li><strong>iPhone App की तरह चलाना:</strong> GitHub Pages का लाइव लिंक iPhone Safari में खोलें → नीचे <strong>Share (↑) → Add to Home Screen</strong> करें।</li>
         </ul>
+
+        <!-- STATE-LEVEL DEDICATION & DEVELOPER CARD -->
+        <div class="dev-card">
+          <div>
+            <div class="dev-card-title">🇮🇳 राजस्थान के समस्त राजकीय विद्यालयों को समर्पित — निःशुल्क परीक्षा प्रबंधन प्रणाली</div>
+            <div class="dev-card-meta">
+              <strong>परिकल्पना एवं निर्माण:</strong> धीरज कुमार यादव (व्याख्याता — रसायन विज्ञान)<br/>
+              <strong>विद्यालय:</strong> महात्मा गांधी राजकीय विद्यालय देवल खास, ब्लॉक पाल देवल, ज़िला डूंगरपुर (राजस्थान)<br/>
+              <strong>सुझाव एवं संपर्क ईमेल:</strong> <a href="mailto:dheerajy87@gmail.com" style="color:var(--blue);font-weight:700;">dheerajy87@gmail.com</a>
+            </div>
+            <div class="dev-card-note">नोट: यह परिचय केवल डैशबोर्ड पर दिखता है; अन्य विद्यालयों के सभी A4 प्रिंट प्रपत्रों पर केवल उन्हीं के विद्यालय का नाम, NIC कोड व हस्ताक्षर छपेंगे।</div>
+          </div>
+          <div class="bar" style="margin:0;">
+            <button class="btn-whatsapp" type="button" id="btnShareWhatsapp">📲 WhatsApp पर अन्य शिक्षकों को शेयर करें</button>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- ===================================================== -->
-    <!-- TAB 2: SCHOOL PROFILE & STREAM FILTER -->
+    <!-- TAB 2: SCHOOL PROFILE, LOGO & STREAM FILTER -->
     <!-- ===================================================== -->
     <section id="tab-profile" class="tab-page">
       <div class="card">
         <div class="card-head">
-          <h2>2. विद्यालय एवं परीक्षा प्रोफ़ाइल</h2>
+          <h2>2. विद्यालय, परीक्षा प्रकार, लोगो एवं पारी-वार अधिकारी प्रोफ़ाइल</h2>
           <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
         </div>
 
         <div class="grid-2">
           <div><label>विद्यालय का नाम (हिन्दी)</label><input type="text" id="pSchoolHi" placeholder="उदा. राजकीय उच्च माध्यमिक विद्यालय..." /></div>
           <div><label>School Name (English / Stamp)</label><input type="text" id="pSchoolEn" placeholder="e.g. GSSS ADARSH NAGAR" /></div>
-          <div><label>परीक्षा का नाम</label><input type="text" id="pExam" /></div>
+          <div>
+            <label>परीक्षा प्रकार चुनें (Exam Type)</label>
+            <select id="pExamType">
+              <option value="अर्द्धवार्षिक परीक्षा">अर्द्धवार्षिक परीक्षा</option>
+              <option value="वार्षिक परीक्षा">वार्षिक परीक्षा</option>
+              <option value="बोर्ड परीक्षा (10वीं / 12वीं)">बोर्ड परीक्षा (10वीं / 12वीं)</option>
+              <option value="प्रथम परख">प्रथम परख (1st Test)</option>
+              <option value="द्वितीय परख">द्वितीय परख (2nd Test)</option>
+              <option value="तृतीय परख">तृतीय परख (3rd Test)</option>
+              <option value="अन्य">अन्य (नीचे स्वयं लिखें)</option>
+            </select>
+          </div>
+          <div><label>परीक्षा हेडिंग (प्रिंट पर छपने वाला नाम)</label><input type="text" id="pExam" /></div>
           <div><label>सत्र (Session)</label><input type="text" id="pSession" /></div>
           <div><label>ब्लॉक (Block)</label><input type="text" id="pBlock" /></div>
           <div><label>जिला (District)</label><input type="text" id="pDistrict" /></div>
           <div><label>राज्य (State)</label><input type="text" id="pState" /></div>
           <div><label>PEEO / UCEEO कार्यालय नाम</label><input type="text" id="pPeeo" /></div>
-          <div><label>विद्यालय NIC कोड</label><input type="text" id="pNic" /></div>
+          <div><label>विद्यालय NIC कोड (स्टाम्प व प्रपत्रों पर मुद्रित)</label><input type="text" id="pNic" /></div>
           <div><label>UDISE कोड</label><input type="text" id="pUdise" /></div>
-          <div><label>DDO कोड</label><input type="text" id="pDdo" /></div>
           <div><label>बोर्ड / स्कूल कोड</label><input type="text" id="pBoardCode" /></div>
+          <div><label>DDO कोड (वैकल्पिक — केवल रिकॉर्ड हेतु)</label><input type="text" id="pDdo" /></div>
           <div><label>संस्था प्रधान / प्रधानाचार्य नाम</label><input type="text" id="pPrincipal" /></div>
-          <div><label>केन्द्राधीक्षक नाम</label><input type="text" id="pSuper" /></div>
-          <div><label>परीक्षा प्रभारी नाम</label><input type="text" id="pIncharge" /></div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0 10px;" />
+        <div style="font-weight:800;font-size:13.5px;color:var(--navy);margin-bottom:6px;">पारी-वार केन्द्राधीक्षक एवं परीक्षा प्रभारी (Shift-Wise Officers)</div>
+        <div class="hint" style="margin-top:0;margin-bottom:8px;">यदि दोनों पारियों में एक ही व्यक्ति ज़िम्मेदारी सँभालता है, तो द्वितीय पारी वाला बॉक्स खाली छोड़ दें—प्रथम पारी वाला नाम दोनों पारियों में स्वतः लागू हो जाएगा।</div>
+        <div class="grid-2">
+          <div><label>केन्द्राधीक्षक — प्रथम पारी</label><input type="text" id="pSuper" placeholder="प्रथम पारी केन्द्राधीक्षक का नाम" /></div>
+          <div><label>केन्द्राधीक्षक — द्वितीय पारी (वैकल्पिक)</label><input type="text" id="pSuper2" placeholder="खाली = प्रथम पारी वाला नाम लागू" /></div>
+          <div><label>परीक्षा प्रभारी — प्रथम पारी</label><input type="text" id="pIncharge" placeholder="प्रथम पारी परीक्षा प्रभारी का नाम" /></div>
+          <div><label>परीक्षा प्रभारी — द्वितीय पारी (वैकल्पिक)</label><input type="text" id="pIncharge2" placeholder="खाली = प्रथम पारी वाला नाम लागू" /></div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0 10px;" />
+        <div style="font-weight:800;font-size:13.5px;color:var(--navy);margin-bottom:6px;">आधिकारिक विद्यालय / विभागीय लोगो (A4 प्रिंट हेतु)</div>
+        <div class="grid-2">
+          <div>
+            <label>अपना विद्यालय या विभागीय लोगो अपलोड करें (.png / .jpg / .svg)</label>
+            <input type="file" id="pLogoFile" accept="image/*" />
+            <div class="hint">इन-बिल्ट ब्लैक-एंड-व्हाइट शिक्षा प्रतीक पहले से शामिल है; आप टैब 6 (प्रिंट सेंटर) से लोगो चुन या हटा सकते हैं।</div>
+          </div>
+          <div class="logo-preview-wrap">
+            <img id="pLogoPreviewImg" alt="Logo Preview" />
+            <div style="flex:1;">
+              <div id="pLogoStatus" style="font-size:12px;font-weight:700;color:var(--navy);">इन-बिल्ट शिक्षा प्रतीक सक्रिय</div>
+              <button class="btn-del btn-mini" type="button" id="btnClearCustomLogo" style="margin-top:4px;">कस्टम लोगो हटाएँ</button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h2>कक्षा 11 एवं 12 संकाय / विषय फ़िल्टर (Stream Filter)</h2>
+          <h2>कक्षा 11 एवं 12 संकाय / विषय फ़िल्टर एवं वोकेशनल ट्रेड (NSQF)</h2>
           <button class="btn-ok save-trigger" type="button">💾 Save Stream</button>
         </div>
         <div class="grid-2">
@@ -148,7 +206,11 @@
 
         <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0 10px;" />
         <div style="font-weight:700;font-size:13px;color:var(--navy);">विद्यालय में संचालित वोकेशनल ट्रेड (NSQF — कक्षा 9 से 12 हेतु)</div>
-        <div class="hint">Format 7A अपलोड करते ही आपके विद्यालय के ट्रेड स्वतः चुन लिए जाएँगे; आप यहाँ से मैन्युअल भी बदल सकते हैं।</div>
+        <div class="hint">यहाँ चुनी हुई ट्रेड ही आगे टाइम-टेबल व सभी ड्रॉपडाउन में दिखेंगी। आप नीचे से नई ट्रेड मैन्युअल भी जोड़ सकते हैं।</div>
+        <div class="bar" style="margin-top:8px;">
+          <input type="text" id="pNewVocTrade" placeholder="नई वोकेशनल ट्रेड का नाम लिखें (जैसे: Plumbing / Banking)" style="max-width:300px;" />
+          <button class="btn-sec" type="button" id="btnAddVocTrade">+ नई ट्रेड जोड़ें</button>
+        </div>
         <div class="chip-grid" id="vocTradeChips"></div>
       </div>
     </section>
@@ -178,7 +240,7 @@
             </div>
             <div style="display:flex;align-items:flex-end;">
               <div id="bgtUploadMsg" class="hint" style="font-weight:700;color:var(--green);margin:0;">
-                BGT.pdf अपलोड करते ही स्कूल प्रोफ़ाइल + कक्षा 6–12 के छात्र, छात्रा व कुल संख्या ऑटो-भर जाएँगे।
+                BGT.pdf अपलोड करते ही स्कूल प्रोफ़ाइल + कक्षा 6–12 के छात्र, छात्रा व कुल संख्या ऑटो-भर जाएँगे (कक्षा 1–5 स्वतः बाहर)।
               </div>
             </div>
           </div>
@@ -220,7 +282,7 @@
           </div>
           <div id="sdUploadMsg" class="hint" style="font-weight:700;color:var(--navy);"></div>
           <div class="hint">
-            • <strong>शाला दर्पण `.xls` फ़ुल सपोर्ट:</strong> इनपुट बॉक्स वाले रोल नंबर सीधे पढ़े जाते हैं। यदि NSO छात्र को <code>001</code>, <code>02</code> या <code>101</code> जैसा डमी रोल मिला है, तो ऐप उसे ऑटो-अलग कर देता है।<br />
+            • <strong>शाला दर्पण `.xls` फ़ुल सपोर्ट:</strong> इनपुट बॉक्स वाले रोल नंबर, छात्र का नाम व पिता का नाम सीधे पढ़े जाते हैं (अंक सूची में स्वतः काम आते हैं)।<br />
             • नीचे तालिका में <strong>हर कक्षा व सेक्शन (जैसे 9-A, 9-B, 9-C) के सामने लगे 📤 बटन</strong> से सीधे उसकी अलग Excel/PDF अपलोड करें।
           </div>
         </div>
@@ -306,7 +368,10 @@
       <div class="card">
         <div class="card-head">
           <h2>4. परीक्षा टाइम-टेबल (6–8 व 9–12 अलग-अलग + Auto Date-Grouping)</h2>
-          <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+          <div class="bar" style="margin:0;">
+            <button class="btn-sec" type="button" id="btnDownloadTtTemplate">⬇️ खाली CSV टेम्पलेट डाउनलोड</button>
+            <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+          </div>
         </div>
 
         <div class="bar">
@@ -342,6 +407,7 @@
               </select>
             </div>
           </div>
+          <div class="hint">सुझाव: टूटे हिंदी फ़ॉन्ट वाली विभागीय PDF की जगह ऊपर <strong>⬇️ खाली CSV टेम्पलेट डाउनलोड</strong> करके Excel में भरकर अपलोड करें — 100% सटीक लोड होगा।</div>
           <div id="ttUploadStatus" class="hint" style="font-weight:700;color:var(--navy);"></div>
           <div id="ttPreviewPane" class="preview-pane" style="display:none;"></div>
         </div>
@@ -366,20 +432,7 @@
             <div><label>समय (Time)</label><input type="text" id="mTtTime" value="प्रातः 09:30 से 12:45" /></div>
           </div>
           <div class="bar" style="margin-top:8px;margin-bottom:0;">
-            <select id="mTtVocPreset" style="max-width:250px;" title="वोकेशनल परीक्षा जोड़ने हेतु त्वरित विकल्प">
-              <option value="">— सामान्य विषय लिखें —</option>
-              <option value="Vocational (All Active Trades)">Vocational (सभी सक्रिय ट्रेड)</option>
-              <option value="Vocational: Automobile">Vocational: Automobile</option>
-              <option value="Vocational: Health Care">Vocational: Health Care</option>
-              <option value="Vocational: IT">Vocational: IT</option>
-              <option value="Vocational: Beauty and Wellness">Vocational: Beauty and Wellness</option>
-              <option value="Vocational: Security">Vocational: Security</option>
-              <option value="Vocational: Travel and Tourism">Vocational: Travel and Tourism</option>
-              <option value="Vocational: Retail">Vocational: Retail</option>
-              <option value="Vocational: Electrical & Electronics">Vocational: Electrical &amp; Electronics</option>
-              <option value="Vocational: Micro Irrigation">Vocational: Micro Irrigation</option>
-              <option value="Vocational: Apparel Made-up & Home Furnishing">Vocational: Apparel Made-up &amp; Home Furnishing</option>
-            </select>
+            <select id="mTtVocPreset" style="max-width:270px;" title="प्रोफ़ाइल में चुनी गई वोकेशनल ट्रेड"></select>
             <input type="text" id="mTtSubject" placeholder="विषय का नाम लिखें (जैसे अंग्रेजी, गणित, Vocational)" style="max-width:300px;" />
             <button class="btn-ok" type="button" id="btnAddManualTt">+ टाइम-टेबल में जोड़ें</button>
           </div>
@@ -417,12 +470,12 @@
     </section>
 
     <!-- ===================================================== -->
-    <!-- TAB 5: UNIVERSAL ROOM DESIGNER & ANTI-ADJACENT ENGINE -->
+    <!-- TAB 5: UNIVERSAL ROOM DESIGNER & SMART AUTOMATION -->
     <!-- ===================================================== -->
     <section id="tab-rooms" class="tab-page">
       <div class="card">
         <div class="card-head">
-          <h2>5. यूनिवर्सल कक्ष डिज़ाइनर, Auto-Grid एवं 1-क्लिक ऑटोमेशन</h2>
+          <h2>5. यूनिवर्सल कक्ष डिज़ाइनर, दिनांक-वार Room Skip एवं स्मार्ट ऑटोमेशन</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-hero" type="button" id="btnOneClickGenerate">⚡ 1-क्लिक पूरा सीटिंग प्लान जनरेट करें →</button>
@@ -431,7 +484,7 @@
 
         <div class="grid-4" style="margin-bottom:10px;">
           <div>
-            <label>आवश्यकता जाँचने हेतु दिनांक</label>
+            <label>आवश्यकता जाँचने व Room Skip दिनांक</label>
             <select id="rmCheckDate"></select>
           </div>
           <div>
@@ -444,6 +497,25 @@
             </select>
           </div>
           <div>
+            <label>कमरा वितरण मोड (Room Distribution)</label>
+            <select id="rmDistMode">
+              <option value="SEQUENTIAL_FILL">1. क्रमवार भराव (Sequential Fill)</option>
+              <option value="BEST_FIT">2. कम से कम कमरे (Best-Fit Minimum Rooms)</option>
+              <option value="AUTO_BALANCE">3. समान अनुपात बंटवारा (Auto-Balance)</option>
+            </select>
+          </div>
+          <div>
+            <label>वोकेशनल (NSQF) बैठक मोड</label>
+            <select id="rmVocMode">
+              <option value="NORMAL_TAG">1. सामान्य कक्षा-वार + ट्रेड टैग (Auto)/(Elec)</option>
+              <option value="MIX_LINES">2. एक कक्ष में अलग लाइन (Mix Trade)</option>
+              <option value="SEPARATE_ROOM">3. ट्रेड-वार अलग कक्ष (Separate Room)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div>
             <label>कमरा बदलने पर क्रम पलटें (Flip)</label>
             <select id="rmFlipRooms">
               <option value="YES">हाँ (Room 1: A,B → Room 2: B,A)</option>
@@ -455,6 +527,13 @@
             <select id="rmAntiAdjacent">
               <option value="YES">हाँ (सभी कक्षों में पार्टनर कक्षा समान बाँटें)</option>
               <option value="NO">नहीं (पारंपरिक क्रमिक भराव)</option>
+            </select>
+          </div>
+          <div>
+            <label>अकेले 1–2 छात्र का ऑटो-शिफ़्ट (Avoid Orphan)</label>
+            <select id="rmAvoidOrphan">
+              <option value="YES">हाँ (किसी कक्ष में 1–2 छात्र अकेले न छूटें)</option>
+              <option value="NO">नहीं</option>
             </select>
           </div>
         </div>
@@ -481,21 +560,24 @@
           <table>
             <thead>
               <tr>
-                <th style="width:115px;">कक्ष / हॉल</th>
-                <th style="width:90px;">Wing / Floor</th>
-                <th style="width:80px;">क्षमता (Seats)</th>
-                <th style="width:62px;">Rows</th>
-                <th style="width:62px;">Cols</th>
-                <th style="width:128px;">मोड</th>
+                <th style="width:66px;text-align:center;" title="चयनित दिनांक के लिए इस कक्ष को बंद रखें">Skip<br/>(दिनांक)</th>
+                <th style="width:110px;">कक्ष / हॉल</th>
+                <th style="width:80px;">Wing</th>
+                <th style="width:128px;">क्षमता (− / +)</th>
+                <th style="width:56px;">Rows</th>
+                <th style="width:56px;">Cols</th>
+                <th style="width:82px;">वीक्षक</th>
+                <th style="width:118px;">मोड</th>
                 <th>कक्षा आवंटन (Auto / Pair / Col-wise)</th>
-                <th style="width:50px;">Del</th>
+                <th style="width:46px;">Del</th>
               </tr>
             </thead>
             <tbody id="roomTableBody"></tbody>
           </table>
         </div>
         <div class="hint">
-          • <strong>Anti-Adjacent संतुलन (नया):</strong> जब एक कक्षा बड़ी हो (जैसे 9वीं में 105 और 7वीं में 52), तब यह विकल्प 7वीं को हर कमरे में समान अनुपात में बाँट देता है ताकि आखिरी कमरे में अकेली 9वीं अगल-बगल न बैठे।
+          • <strong>दिनांक-वार Room Skip:</strong> कम बच्चों वाले दिन किसी कक्ष/हॉल पर टिक करें—वह केवल उसी तारीख़ के लिए बंद होगा।<br/>
+          • <strong>वीक्षक कॉलम (Auto / 1 / 2):</strong> आप किसी ख़ास कक्ष या बड़े हॉल के लिए सीधे 1 या 2 वीक्षक तय कर सकते हैं।
         </div>
       </div>
     </section>
@@ -507,7 +589,7 @@
       <div class="card">
         <div class="no-print">
           <div class="card-head">
-            <h2>6. प्रिंट एवं आउटपुट सेंटर (6 आधिकारिक A4 प्रपत्र)</h2>
+            <h2>6. प्रिंट एवं आउटपुट सेंटर (सभी आधिकारिक A4 प्रपत्र एवं अंक सूची)</h2>
             <div class="bar" style="margin:0;">
               <button class="btn-ok save-trigger" type="button">💾 Save</button>
               <button class="btn-hero" type="button" id="btnDoPrint">🖨️ Print / Save PDF (A4)</button>
@@ -548,18 +630,23 @@
             </div>
           </div>
 
-          <div class="grid-3" style="margin-bottom:10px;">
+          <div class="grid-4" style="margin-bottom:10px;">
             <div>
               <label>आउटपुट प्रपत्र चुनें (Output Format)</label>
               <select id="prFormat">
                 <option value="MASTER">1. मास्टर बैठक व्यवस्था सारणी (Notice Board)</option>
-                <option value="ROOMS_COMBINED">2. कक्ष-वार संयुक्त चार्ट (1 A4 पेज = दोनों पारियाँ साथ)</option>
+                <option value="ROOMS_COMBINED">2. कक्ष-वार संयुक्त चार्ट (1 A4 पेज = दोनों पारियाँ)</option>
                 <option value="ROOMS">2B. कक्ष-वार सीटिंग चार्ट (प्रत्येक पारी अलग पेज)</option>
                 <option value="SLIPS">3. कक्ष द्वार चस्पा पर्ची (Gate / Door Slips)</option>
-                <option value="STATE_REPORT">4. राज्यस्तरीय पंजीकृत/उपस्थित/अनुपस्थित प्रपत्र (PEEO)</option>
+                <option value="STATE_REPORT">4. राज्यस्तरीय उपस्थिति प्रपत्र (PEEO)</option>
                 <option value="DUTY_ORDER">5. 3-स्तरीय वीक्षण ड्यूटी आदेश (A4 Order)</option>
                 <option value="ALL_BUNDLE">6. मास्टर + संयुक्त कक्ष-वार चार्ट (एक साथ)</option>
-                <option value="VOC_LIST">7. वोकेशनल ट्रेड-वार छात्र सूची व पेपर सारणी (Format 7A)</option>
+                <option value="VOC_LIST">7. वोकेशनल ट्रेड-वार सूची व पेपर सारणी (Format 7A)</option>
+                <option value="AWARD_LIST">8. परीक्षा परिणाम अङ्क सूची (Award List — मार्केट साइज व A4)</option>
+                <option value="COMBINED_TT">9. संयुक्त समय-सारणी एवं परीक्षार्थी संख्या (कक्षा 6–12)</option>
+                <option value="PAPER_CHECKLIST">10. कक्ष-वार प्रश्न-पत्र वितरण चेकलिस्ट</option>
+                <option value="ROOM_ATTENDANCE">11. कक्ष-वार छात्र हस्ताक्षर / उपस्थिति पत्रक</option>
+                <option value="BUNDLE_SLIP">12. उत्तर-पुस्तिका बंडल पर्ची (Bundle Slip)</option>
               </select>
             </div>
             <div>
@@ -572,10 +659,74 @@
             <div>
               <label>ग्रिड में कक्षा / सेक्शन टैग?</label>
               <select id="prShowClassTag">
-                <option value="NO">सिर्फ़ रोल नंबर (Clean PDF Style)</option>
+                <option value="NO">सिर्फ़ रोल नंबर (वोकेशनल ट्रेड टैग सहित)</option>
                 <option value="YES">रोल नंबर + कक्षा (Cl-9)</option>
                 <option value="SEC">रोल नंबर + कक्षा व सेक्शन (9-A)</option>
               </select>
+            </div>
+            <div>
+              <label>प्रिंट पर विद्यालय लोगो</label>
+              <select id="prLogoMode">
+                <option value="BUILTIN">इन-बिल्ट शिक्षा प्रतीक (B&amp;W)</option>
+                <option value="CUSTOM">मेरा अपलोड किया लोगो</option>
+                <option value="NONE">कोई लोगो नहीं (सादा हेडर)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- AWARD LIST CONTROLS (VISIBLE ONLY WHEN AWARD_LIST IS SELECTED) -->
+          <div id="awardListControls" class="info-box" style="display:none; flex-direction:column; gap:8px; margin-top:4px;">
+            <div style="font-weight:800; color:var(--navy);">📋 परीक्षा परिणाम अङ्क सूची (Award List) सेटअप — NSO छात्र स्वतः बाहर</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; width:100%;">
+              <div>
+                <label for="awClassSec">कक्षा / सेक्शन / वोकेशनल ट्रेड</label>
+                <select id="awClassSec"></select>
+              </div>
+              <div>
+                <label for="awLayout">प्रिंट साइज एवं लेआउट (A4)</label>
+                <select id="awLayout">
+                  <option value="MARKET_FOLD">मार्केट साइज — फोल्ड (1 A4: 1–36 बाएँ + 37–78 दाएँ)</option>
+                  <option value="MARKET_2IN1">मार्केट साइज — 2-इन-1 कटिंग (आगे-पीछे / 2 कॉपी)</option>
+                  <option value="FULL_A4">फुल A4 पोर्ट्रेट (अलग पिता-नाम कॉलम सहित)</option>
+                </select>
+              </div>
+              <div>
+                <label for="awExamType">परीक्षा / जाँच प्रकार</label>
+                <select id="awExamType">
+                  <option value="AUTO">प्रोफ़ाइल के अनुसार (Auto)</option>
+                  <option value="प्रथम परख">प्रथम परख (1st Test)</option>
+                  <option value="द्वितीय परख">द्वितीय परख (2nd Test)</option>
+                  <option value="तृतीय परख">तृतीय परख (3rd Test)</option>
+                  <option value="अर्द्धवार्षिक परीक्षा">अर्द्धवार्षिक परीक्षा</option>
+                  <option value="वार्षिक परीक्षा">वार्षिक परीक्षा</option>
+                </select>
+              </div>
+              <div>
+                <label for="awMarksCols">प्राप्ताङ्क कॉलम</label>
+                <select id="awMarksCols">
+                  <option value="TWO">2 उप-कॉलम + योग (फ़ोटो अनुसार)</option>
+                  <option value="ONE">1 सिंगल कॉलम (परख / टेस्ट हेतु)</option>
+                </select>
+              </div>
+              <div>
+                <label for="awSubject">विषय (2-इन-1 में कॉमा से 2 विषय या खाली छोड़ें)</label>
+                <input type="text" id="awSubject" placeholder="उदा. हिन्दी, अंग्रेजी या खाली" />
+              </div>
+              <div>
+                <label for="awMaxMarks">पूर्णाङ्क (खाली = हाथ से भरें)</label>
+                <input type="text" id="awMaxMarks" placeholder="जैसे: 10 / 20 / 70" />
+              </div>
+              <div>
+                <label for="awPassMarks">उत्तीर्णांक (खाली = हाथ से भरें)</label>
+                <input type="text" id="awPassMarks" placeholder="जैसे: 4 / 25 / 33" />
+              </div>
+              <div>
+                <label for="awShowFather">पिता का नाम शामिल करें</label>
+                <select id="awShowFather">
+                  <option value="YES">हाँ (स्वतः रोल लिस्ट से)</option>
+                  <option value="NO">नहीं (केवल छात्र का नाम)</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -587,12 +738,12 @@
     </section>
 
     <!-- ===================================================== -->
-    <!-- TAB 7: STAFF MASTER & 3-TIER INVIGILATION DUTY ORDER -->
+    <!-- TAB 7: STAFF MASTER (1-9 CADRE ORDER) & DUTY ORDER -->
     <!-- ===================================================== -->
     <section id="tab-duty" class="tab-page">
       <div class="card">
         <div class="card-head">
-          <h2>7. स्टाफ़ मास्टर एवं 3-स्तरीय वीक्षण ड्यूटी आदेश (Auto Room-Linked)</h2>
+          <h2>7. स्टाफ़ मास्टर (आधिकारिक कैडर क्रम) एवं 3-स्तरीय वीक्षण ड्यूटी आदेश</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-hero" type="button" id="btnPrintDutyOrder">🖨️ वीक्षण ड्यूटी आदेश प्रिंट करें →</button>
@@ -605,14 +756,15 @@
           </div>
           <div class="grid-3">
             <div>
-              <label>स्टाफ़ फ़ाइल चुनें (केवल नाम, पद व विषय लिया जाएगा)</label>
+              <label>स्टाफ़ फ़ाइल चुनें (अपलोड होते ही 1–9 कैडर क्रम में सेट होगी)</label>
               <input type="file" id="staffFileInput" accept=".xls,.xlsx,.csv,.tsv,.html,.htm,.txt" />
             </div>
             <div>
-              <label>बड़े हॉल (≥ 50 सीट) में वीक्षक संख्या</label>
-              <select id="dutyHallInvig">
-                <option value="2">2 वीक्षक (हॉल हेतु अनुशंसित)</option>
-                <option value="1">1 वीक्षक</option>
+              <label>प्रति कक्ष वीक्षक संख्या (Global नियम)</label>
+              <select id="dutyInvigMode">
+                <option value="AUTO">Auto (सामान्य कक्ष 1, हॉल ≥50 सीट / 40+ छात्र में 2)</option>
+                <option value="ONE">सभी कक्षों में 1 वीक्षक (सीमित स्टाफ़ हेतु)</option>
+                <option value="TWO">सभी कक्षों में 2 वीक्षक (पर्याप्त स्टाफ़ / बोर्ड हेतु)</option>
               </select>
             </div>
             <div>
@@ -623,13 +775,22 @@
               </div>
             </div>
           </div>
+
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+            <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:12.5px;">
+              <input type="checkbox" id="dutyAvoidSubject" style="width:auto;min-height:auto;" />
+              संभव हो तो विषय अध्यापक को दूसरे कक्ष में लगाएँ (वैकल्पिक — डिफ़ॉल्ट बंद ताकि सीमित स्टाफ़ में किसी शिक्षक पर प्रतिबंध न रहे)
+            </label>
+          </div>
+
           <div id="staffUploadMsg" class="hint" style="font-weight:700;color:var(--navy);">
-            सुरक्षा नियम: आधार, पैन, मोबाइल व पता जैसे निजी कॉलम स्वतः छोड़ दिए जाते हैं। <code>Class IV</code> पद अपने-आप <strong>चतुर्थ श्रेणी कर्मचारी</strong> (Tier 3) में वर्गीकृत होता है।
+            सुरक्षा एवं कैडर नियम: आधार/पैन/मोबाइल स्वतः छोड़े जाते हैं। प्रधानाचार्य/केन्द्राधीक्षक, परीक्षा प्रभारी, उड़नदस्ता, रिलीवर व <strong>चतुर्थ श्रेणी कर्मचारी</strong> कक्ष वीक्षण से मुक्त रहेंगे। स्टाफ़ कम होने पर पहले हर कक्ष में 1-1 वीक्षक सुनिश्चित होता है।
           </div>
         </div>
 
         <div class="bar">
           <button class="btn-sec" type="button" id="btnAddStaffRow">+ नया कार्मिक जोड़ें</button>
+          <button class="btn-ok" type="button" id="btnSortStaffCadre">↕️ कैडर अनुसार क्रमबद्ध करें (1–9)</button>
           <button class="btn-del" type="button" id="btnClearStaff">स्टाफ़ सूची साफ़ करें</button>
         </div>
 
@@ -637,12 +798,15 @@
           <table>
             <thead>
               <tr>
-                <th style="width:42px;">#</th>
+                <th style="width:36px;">#</th>
+                <th style="width:62px;">वरिष्ठता</th>
                 <th>कार्मिक का नाम</th>
                 <th>पद (Post)</th>
-                <th>विषय</th>
-                <th style="width:210px;">ड्यूटी श्रेणी (3-Tier / छूट)</th>
-                <th style="width:52px;">Del</th>
+                <th style="width:125px;">विषय</th>
+                <th style="width:205px;">ड्यूटी श्रेणी (3-Tier / छूट)</th>
+                <th style="width:115px;">छूट पारी</th>
+                <th style="width:74px;text-align:center;">आज अवकाश</th>
+                <th style="width:46px;">Del</th>
               </tr>
             </thead>
             <tbody id="staffTableBody"></tbody>

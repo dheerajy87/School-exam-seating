@@ -1,4 +1,4 @@
-/* State-Level Universal School Exam Seating System — Modular Stylesheet (v3.0) */
+/* State-Level Universal School Exam Seating System — Modular Stylesheet (v4.0) */
 :root {
   --navy: #0f294a;
   --navy-2: #1e3a8a;
@@ -198,6 +198,7 @@ button:hover { opacity: 0.93; }
 button:active { transform: scale(0.98); }
 button.btn-sec { background: #e2e8f0; color: var(--ink); }
 button.btn-ok { background: var(--green); color: #ffffff; }
+button.btn-whatsapp { background: #16a34a; color: #ffffff; }
 button.btn-hero {
   background: linear-gradient(120deg, #15803d, #0f766e);
   color: #ffffff;
@@ -210,6 +211,7 @@ button.btn-warn { background: #b45309; color: #ffffff; }
 button.btn-del { background: var(--red); color: #ffffff; padding: 5px 9px; font-size: 12px; min-height: 30px; }
 button.btn-mini { padding: 4px 8px; font-size: 11.5px; min-height: 28px; border-radius: 5px; }
 button.btn-hdr { background: #ffffff; color: var(--navy); padding: 6px 10px; font-size: 12px; min-height: 32px; }
+button.btn-hdr-warn { background: var(--amber-soft); color: var(--amber); padding: 6px 10px; font-size: 12px; min-height: 32px; }
 button.btn-hdr-danger { background: var(--red-soft); color: var(--red); padding: 6px 10px; font-size: 12px; min-height: 32px; }
 button.mode-active { background: var(--navy); color: #ffffff; }
 button.mode-idle { background: #e2e8f0; color: var(--ink); }
@@ -265,6 +267,68 @@ button.mode-idle { background: #e2e8f0; color: var(--ink); }
 .stat-card b { display: block; font-size: 19px; color: var(--navy); }
 .stat-card span { font-size: 12px; color: var(--muted); }
 .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+/* Developer Dedication Card */
+.dev-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1.5px solid #93c5fd;
+  border-left: 5px solid var(--navy);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.dev-card-title { font-size: 14px; font-weight: 800; color: var(--navy); margin-bottom: 3px; }
+.dev-card-meta { font-size: 12.5px; color: var(--ink); line-height: 1.55; }
+.dev-card-note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+/* Logo Preview & Stepper Controls */
+.logo-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.logo-preview-wrap img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 2px;
+}
+.stepper-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.stepper-box input {
+  width: 54px !important;
+  min-width: 46px !important;
+  text-align: center;
+  padding: 4px 3px !important;
+}
+.btn-step {
+  background: #e2e8f0;
+  color: var(--navy);
+  border: 1px solid #cbd5e1;
+  min-height: 30px;
+  min-width: 26px;
+  padding: 2px 6px;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 5px;
+}
+.row-skipped { background: #fef2f2 !important; opacity: 0.72; }
+.row-on-leave { background: #fffbeb !important; opacity: 0.8; }
 
 .step-badge {
   display: inline-block;
@@ -353,9 +417,30 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
   margin-bottom: 16px;
   page-break-inside: avoid;
 }
+.print-sheet.allow-break { page-break-inside: auto; }
 .print-sheet.page-break-room { page-break-after: always; }
 .print-sheet.page-break-room:last-child { page-break-after: auto; }
 .sheet-title-center { text-align: center; margin-bottom: 10px; }
+.sheet-head-with-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.print-logo-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.print-logo-sm {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
 .sheet-title-center .s-school { font-size: 18px; font-weight: 800; }
 .sheet-title-center .s-exam { font-size: 14px; font-weight: 700; margin-top: 2px; }
 .sheet-title-center .s-meta { font-size: 12.5px; margin-top: 2px; }
@@ -390,7 +475,7 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
 }
 .seat-table td.alt-col { background: #f8fafc; }
 .seat-table td.empty-seat { color: #94a3b8; font-weight: 400; }
-.seat-sub { display: block; font-size: 9.5px; font-weight: 600; color: #334155; }
+.seat-sub { display: block; font-size: 9px; font-weight: 700; color: #1e293b; line-height: 1.05; }
 
 .official-table th, .official-table td {
   border: 1px solid #000000;
@@ -400,6 +485,11 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
   color: #000000;
 }
 .official-table th { background: #e2e8f0; font-weight: 800; }
+.compact-tt-table th, .compact-tt-table td {
+  font-size: 10.5px;
+  padding: 3.5px 4px;
+  line-height: 1.25;
+}
 
 .stamp-footer {
   display: flex;
@@ -433,6 +523,40 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
 }
 .slip-shift-block { border: 1px solid #475569; border-radius: 4px; padding: 6px; margin-bottom: 6px; font-size: 12px; }
 .slip-shift-block:last-child { margin-bottom: 0; }
+
+/* Bundle Slip */
+.bundle-slip {
+  border: 2px solid #000000;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #ffffff;
+  page-break-inside: avoid;
+  font-size: 12px;
+}
+.bundle-slip-head {
+  text-align: center;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.bundle-kv {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 5px 0;
+}
+.bundle-kv td {
+  border: 1px solid #000000;
+  padding: 3.5px 6px;
+  font-size: 11.5px;
+  text-align: left;
+}
+.bundle-sign-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 22px;
+  font-size: 11px;
+  font-weight: 700;
+}
 
 /* Combined Dual-Shift Single-A4 Room Sheet */
 .combined-room-sheet { padding: 10px 12px; }
@@ -484,6 +608,82 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
 .combined-room-sheet .official-table td { font-size: 10.5px; padding: 2.5px 4px; }
 .combined-room-sheet .stamp-footer { margin-top: 6px; font-size: 10.5px; }
 
+/* =========================================================================
+   AWARD LIST (परीक्षा परिणाम अङ्क सूची) — MARKET SIZE & FULL A4 PRINT
+   ========================================================================= */
+.award-a4-page {
+  background: #ffffff;
+  color: #000000;
+  border: 1.5px solid #334155;
+  border-radius: 6px;
+  padding: 5mm;
+  margin-bottom: 16px;
+  page-break-after: always;
+  page-break-inside: avoid;
+  box-sizing: border-box;
+}
+.award-a4-page:last-child { page-break-after: auto; }
+.award-strip-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: 100%;
+  align-items: stretch;
+}
+.award-strip { padding: 0 3.2mm; box-sizing: border-box; }
+.award-strip.left-strip { padding-left: 0; border-right: 1px dashed #475569; }
+.award-strip.right-strip { padding-right: 0; }
+.award-cut-hint {
+  text-align: center;
+  font-size: 9px;
+  color: #64748b;
+  margin-bottom: 2px;
+  letter-spacing: 0.2px;
+}
+.aw-header { text-align: center; margin-bottom: 3px; line-height: 1.2; }
+.aw-school { font-size: 10px; font-weight: 800; }
+.aw-title { font-size: 12.5px; font-weight: 800; margin: 1px 0 2px; text-decoration: underline; }
+.aw-meta-lines { text-align: left; font-size: 9px; line-height: 1.42; margin-bottom: 3px; }
+.aw-meta-row { display: flex; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }
+.aw-dot {
+  display: inline-block;
+  border-bottom: 1px dotted #000000;
+  min-width: 36px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+.aw-table { width: 100%; border-collapse: collapse; table-layout: fixed; color: #000000; }
+.aw-table th, .aw-table td {
+  border: 1px solid #000000;
+  padding: 1px 3px;
+  vertical-align: middle;
+  color: #000000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aw-table th { background: #f1f5f9; font-size: 8.8px; font-weight: 800; text-align: center; line-height: 1.15; }
+.aw-table td { height: 5.45mm; font-size: 8.8px; line-height: 1.1; }
+.aw-table td.aw-c { text-align: center; }
+.aw-table td.aw-name { text-align: left; white-space: nowrap; }
+.aw-stu-nm { font-weight: 700; font-size: 8.6px; }
+.aw-fat-inline { font-weight: 400; font-size: 7.4px; color: #1e293b; }
+.aw-footer {
+  border: 1px solid #000000;
+  border-top: none;
+  padding: 3px 4px;
+  font-size: 8.6px;
+  line-height: 1.5;
+}
+.aw-foot-row { display: flex; justify-content: space-between; gap: 4px; }
+
+.award-a4-page.mode-full .aw-school { font-size: 14px; }
+.award-a4-page.mode-full .aw-title { font-size: 16px; }
+.award-a4-page.mode-full .aw-meta-lines { font-size: 11.5px; line-height: 1.55; }
+.award-a4-page.mode-full .aw-table th { font-size: 11px; padding: 3px 4px; }
+.award-a4-page.mode-full .aw-table td { height: 5.85mm; font-size: 11px; padding: 1.5px 5px; }
+.award-a4-page.mode-full .aw-stu-nm { font-size: 11px; }
+.award-a4-page.mode-full .aw-footer { font-size: 11px; padding: 5px 8px; }
+
 /* Toast */
 .toast {
   position: fixed;
@@ -524,7 +724,7 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
   .card { border: none; box-shadow: none; padding: 0; margin: 0; }
   .print-sheet { border: 1.5px solid #000000; border-radius: 0; padding: 10px; margin-bottom: 10px; }
   .seat-table th, .official-table th, .sheet-title-center .s-room, .door-slip-room, .seat-table td.alt-col,
-  .combined-shift-bar, .combined-room-header .cr-badge {
+  .combined-shift-bar, .combined-room-header .cr-badge, .aw-table th {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -539,4 +739,6 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
   .combined-room-sheet { padding: 6px 8px !important; margin-bottom: 0 !important; page-break-inside: avoid !important; }
   .combined-room-sheet .seat-table td { height: 20px !important; font-size: 11.5px !important; padding: 2px 1px !important; }
   .combined-room-sheet .seat-table.dense-grid td { height: 15.5px !important; font-size: 10px !important; padding: 1px !important; }
+  .award-a4-page { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+  .award-cut-hint { color: #333333; }
 }
