@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.0)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.2)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -26,7 +26,7 @@
     <div class="header-inner">
       <div class="brand">
         <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.0)</p>
+        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.2)</p>
       </div>
       <div class="header-tools no-print">
         <span class="status-pill" id="saveBadge">Ready</span>
@@ -62,7 +62,7 @@
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
         <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.0)</h2>
+          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.2)</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
@@ -256,6 +256,7 @@
         </div>
 
         <div class="grid-4" id="stuStatsBar" style="margin-bottom:12px;"></div>
+        <div id="stuSmartSolverBox" class="no-print"></div>
 
         <!-- STEP 1: BGT UPLOAD -->
         <div class="upload-zone bgt-zone">
@@ -537,6 +538,7 @@
               <label for="rmPresetMode" style="font-size:13.5px;color:var(--navy);">1️⃣ बैठक व्यवस्था का तरीका चुनें (Quick Setup)</label>
               <select id="rmPresetMode">
                 <option value="STANDARD_MIN">⭐ मानक स्कूल व्यवस्था — कम कमरे, 0 टकराव (Recommended)</option>
+                <option value="TWO_TRACK_ZERO">🧠 स्मार्ट 2-ट्रैक सम–विषम — ऑटो 0-टकराव इंजन (Advanced)</option>
                 <option value="EQUAL_BALANCE">⚖️ बराबर बंटवारा — सभी कमरों में समान छात्र (Equal Balance)</option>
                 <option value="SEQUENTIAL">📋 साधारण क्रम — कमरा 1 से लगातार भराव (Room 1 to Last)</option>
                 <option value="CUSTOM">⚙️ अपनी मर्ज़ी की सेटिंग (Custom / Advanced)</option>
@@ -574,8 +576,9 @@
           </div>
         </div>
 
-        <!-- LIVE AUDIT SUMMARY BAR -->
+        <!-- LIVE AUDIT SUMMARY BAR & SMART PRIORITY PROBLEM SOLVER -->
         <div id="roomCalcSummary"></div>
+        <div id="rmSmartSolverBox" class="no-print"></div>
 
         <!-- 3. LIVE ROOM PREVIEW (ROOM SEAT PREVIEW — COLLAPSIBLE, .no-print) -->
         <details id="rmSeatMapDetails" class="seat-map-details no-print" open>
@@ -869,6 +872,7 @@
           </div>
 
           <div id="prSummaryBar" class="info-box"></div>
+          <div id="prSmartSolverBox" class="no-print"></div>
 
           <!-- TOGGLEABLE LIVE ROOM PREVIEW INSIDE TAB 6 -->
           <div id="prSeatMapPanel" class="seat-map-panel no-print" style="display:none;">
@@ -971,6 +975,8 @@
             <tbody id="staffTableBody"></tbody>
           </table>
         </div>
+
+        <div id="dutySmartSolverBox" class="no-print" style="margin-top:12px;"></div>
 
         <h3>चयनित दिनांक व पारी का लाइव वीक्षण ड्यूटी पूर्वावलोकन</h3>
         <div id="dutyLivePreview"></div>

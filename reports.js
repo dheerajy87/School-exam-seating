@@ -7,6 +7,9 @@
   var inlineUploadTargetIndex = -1;
   var seatMapFilter = "ALL";
   var seatMapStore = {};
+  var smartSolverStore = {};
+  var smartSolverSelected = { rm: 0, pr: -1, stu: -1, duty: -1 };
+  var smartSolverShowMap = { rm: false, pr: false };
 
   // =========================================================================
   // [UI 1: NAVIGATION & SYSTEM HEALTH CHECK]
@@ -37,7 +40,7 @@
     if ($("iframePrintNotice")) $("iframePrintNotice").style.display = inIframe ? "block" : "none";
     if ($("healthCheckBox")) {
       $("healthCheckBox").innerHTML =
-        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v5.0): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
+        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v5.2): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
         "Save स्टोरेज: <strong>" + (storageOk ? "सक्रिय" : "सीमित") + "</strong> | " +
         "Print इंजन: <strong>14 A4 प्रपत्र + लाइव प्रीव्यू Ready" + (inIframe ? " (Iframe Popup)" : "") + "</strong> | " +
         "Hybrid रीडर: PDF " + (pdfReady ? "✅" : "⏳") + " • Excel " + (xlsxReady ? "✅" : "⏳");
@@ -51,7 +54,7 @@
   function renderHeaderAndDash() {
     var p = App.state.profile;
     $("hdrSchool").textContent = p.schoolHi || p.schoolEn || "नया विद्यालय (प्रोफ़ाइल / BGT भरें)";
-    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v5.0)";
+    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v5.2)";
 
     var built = App.buildActiveStudentPools();
     var totActive = 0, totNso = 0;
@@ -171,6 +174,7 @@
       "<div class='stat-card'><b>" + totN + "</b><span>NSO / डमी अलग</span></div>" +
       "<div class='stat-card'><b>" + App.state.classes.length + "</b><span>कुल कक्षा/सेक्शन</span></div>";
 
+    renderStudentSmartSolver(builtPools);
     renderVocationalSummaryBox(builtPools);
     renderRosterTable();
   }
@@ -306,6 +310,7 @@
   }
 
   var PRESET_EXPLAINS = {
+    TWO_TRACK_ZERO: "🧠 स्मार्ट 2-ट्रैक सम–विषम: कम से कम कमरों में कक्षाओं को 2 बराबर ट्रैक (विषम व सम कॉलम) में बाँटकर अपने-आप 0-टकराव सीटिंग बनाता है।",
     STANDARD_MIN: "💡 मानक व्यवस्था: बड़े हॉल पहले भरेंगे, न्यूनतम कमरे खुलेंगे, बगल में अलग कक्षा (A | B | A) बैठेगी और 1–2 अकेले छात्र अगले कक्ष में शिफ़्ट होंगे।",
     EQUAL_BALANCE: "⚖️ बराबर बंटवारा: ज़रूरी कमरों में छात्रों को समान अनुपात में बाँटा जाएगा और अगल-बगल अलग कक्षा (A | B | A) रहेगी।",
     SEQUENTIAL: "📋 साधारण क्रम: कक्ष 1 से आखिरी कक्ष तक क्रमवार पूरा भराव होगा (अगल-बगल अलग कक्षा व Flip चालू)।",
@@ -435,6 +440,7 @@
           "<div><div class='seat-room-title'>" + esc(rd.room.name) + (rd.room.wing ? (" <small style='color:var(--muted);'>(" + esc(rd.room.wing) + ")</small>") : "") + "</div>" +
           "<div class='seat-room-sub'>" + rd.count + "/" + rd.maxSeats + " सीटें • " + esc(sumLine) + "</div></div>" +
           "<div class='seat-room-badges'>" + badgeHtml +
+            (rd.conflicts > 0 ? ("<button type='button' class='btn-warn btn-mini' data-open-solver='" + (hostId === "prLiveSeatMapContainer" ? "pr" : "rm") + "' title='इस कक्ष के टकराव का स्मार्ट समाधान देखें'>🛠️ समाधान</button>") : "") +
             (!isOff ? ("<button type='button' class='btn-sec btn-mini' data-zoom-host='" + esc(hostId) + "' data-zoom-ri='" + rIdx + "'>🔍 Zoom</button>") : "") +
           "</div>" +
         "</div>" + gridHtml + "</div>";
@@ -508,6 +514,416 @@
       sumRows + "<tr><th colspan='3' style='text-align:right;'>कुल योग</th><th>" + rd.count + "</th><th></th></tr></tbody></table></div>";
 
     modal.style.display = "flex";
+  }
+
+  // =========================================================================
+  // [SMART PRIORITY PROBLEM-SOLVER UI & LIVE SETUP PREVIEW DRAWER (v5.2)]
+  // =========================================================================
+  function renderSmartSolverBox(scope, boxId, dateVal, shiftName, pat, curAlloc) {
+    var box = $(boxId);
+    if (!box) return;
+    if (!dateVal || !curAlloc) { box.innerHTML = ""; return; }
+
+    var analysis = App.analyzeSeatingProblemsAndSolutions(dateVal, shiftName, pat, curAlloc);
+    smartSolverStore[scope] = {
+      dateVal: dateVal, shiftName: shiftName, pat: pat,
+      boxId: boxId, analysis: analysis
+    };
+
+    var curAdv = App.getSlotAdvConfig(dateVal, shiftName);
+    var hasActiveSmart = curAdv && Object.keys(curAdv).length > 0;
+
+    if (!analysis.hasProblems) {
+      if (hasActiveSmart) {
+        box.innerHTML = "<div class='smart-active-banner'>" +
+          "<span>✨ <strong>स्मार्ट समाधान सक्रिय है</strong> (" + esc(App.formatShortDate(dateVal)) + " • " + esc(shiftName) + ") — ✅ 0 टकराव, 0 शेष, " + curAlloc.usedRoomsCount + " कक्ष।</span>" +
+          "<button type='button' class='btn-sec btn-mini' data-solver-clear='" + esc(scope) + "'>↩️ स्मार्ट सेटिंग हटाएँ</button>" +
+        "</div>";
+      } else {
+        box.innerHTML = "";
+      }
+      return;
+    }
+
+    var opts = analysis.options || [];
+    var selIdx = smartSolverSelected[scope];
+    if (scope === "rm" && (selIdx == null || selIdx < 0 || selIdx >= opts.length)) {
+      selIdx = opts.length > 0 ? 0 : -1;
+      smartSolverSelected[scope] = selIdx;
+    }
+    if (selIdx >= opts.length) {
+      selIdx = -1;
+      smartSolverSelected[scope] = -1;
+    }
+
+    var probPills = analysis.problems.map(function (pr) {
+      return "<span class='smart-prob-pill'>⚠️ " + esc(pr.text) + "</span>";
+    }).join("");
+
+    var mathHtml = analysis.mathNote
+      ? ("<div class='smart-math-note'>📐 " + esc(analysis.mathNote) + "</div>")
+      : "";
+
+    var cardsHtml = opts.map(function (opt, oi) {
+      var isSel = (oi === selIdx);
+      var isBest = (oi === 0);
+      var pLabel = opt.badgeOverride
+        ? ("⭐ " + opt.badgeOverride)
+        : (oi === 0 ? "⭐ प्रायोरिटी 1 (सर्वोत्तम)" : ("प्रायोरिटी " + (oi + 1)));
+      var pCls = oi === 0 ? "priority-badge p1" : (oi === 1 ? "priority-badge p2" : "priority-badge");
+
+      var impactHtml = "";
+      if (opt.alloc && !opt.isActionOnly) {
+        var cBefore = curAlloc.totalConflicts, cAfter = opt.alloc.totalConflicts;
+        var rBefore = curAlloc.remaining, rAfter = opt.alloc.remaining;
+        var uBefore = curAlloc.usedRoomsCount, uAfter = opt.alloc.usedRoomsCount;
+        impactHtml =
+          "<span class='impact-chip " + (cAfter === 0 ? "good" : (cAfter < cBefore ? "warn" : "")) + "'>टकराव: " + cBefore + " → " + cAfter + "</span>" +
+          (rBefore > 0 || rAfter > 0
+            ? ("<span class='impact-chip " + (rAfter === 0 ? "good" : "warn") + "'>शेष: " + rBefore + " → " + rAfter + "</span>")
+            : "<span class='impact-chip good'>शेष: 0</span>") +
+          "<span class='impact-chip'>कक्ष: " + (uBefore === uAfter ? (uAfter + " (वही)") : (uBefore + " → " + uAfter)) + "</span>";
+      } else {
+        impactHtml = "<span class='impact-chip good'>तुरंत 1-क्लिक सुधार</span>";
+      }
+
+      return "<div class='smart-opt-card" + (isBest ? " best-opt" : "") + (isSel ? " selected" : "") + "' data-solver-select='" + esc(scope) + "' data-solver-idx='" + oi + "'>" +
+        "<div class='smart-opt-top'><span class='" + pCls + "'>" + esc(pLabel) + "</span>" +
+          (isSel ? "<span style='font-size:11px;font-weight:800;color:var(--blue);'>👁️ प्रीव्यू खुला</span>" : "") +
+        "</div>" +
+        "<div class='smart-opt-title'>" + esc(opt.title) + "</div>" +
+        "<div class='smart-opt-desc'>" + esc(opt.detail) + "</div>" +
+        "<div class='smart-impact-row'>" + impactHtml + "</div>" +
+        "<div class='smart-opt-actions'>" +
+          "<button type='button' class='btn-sec btn-mini' data-solver-select='" + esc(scope) + "' data-solver-idx='" + oi + "'>👁️ सेटअप देखें</button>" +
+          "<button type='button' class='btn-ok btn-mini' data-solver-apply='" + esc(scope) + "' data-solver-idx='" + oi + "'>✅ लागू करें</button>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    // Render Live Setup Preview Drawer for the selected priority option
+    var drawerHtml = "";
+    if (selIdx >= 0 && opts[selIdx]) {
+      var selOpt = opts[selIdx];
+      var stepsHtml = (selOpt.setupSteps || []).map(function (st) {
+        return "<span class='smart-step-tag'>✓ " + esc(st) + "</span>";
+      }).join("");
+
+      var roomTableHtml = "";
+      var simMapHostId = "smartSimMap_" + scope;
+      if (selOpt.alloc && !selOpt.isActionOnly) {
+        var cmpHtml =
+          "<div class='smart-compare-strip'>" +
+            "<div class='smart-cmp-box'><strong>अभी की स्थिति (Before):</strong><br/>" +
+              "कक्ष: <strong>" + curAlloc.usedRoomsCount + "</strong> • टकराव: <strong style='color:var(--red);'>" + curAlloc.totalConflicts + "</strong> • शेष: <strong>" + curAlloc.remaining + "</strong>" +
+            "</div>" +
+            "<div class='smart-cmp-arrow'>➔</div>" +
+            "<div class='smart-cmp-box after'><strong>इस विकल्प के बाद (After):</strong><br/>" +
+              "कक्ष: <strong>" + selOpt.alloc.usedRoomsCount + "</strong> • टकराव: <strong style='color:" + (selOpt.alloc.totalConflicts === 0 ? "var(--green)" : "var(--amber)") + ";'>" + selOpt.alloc.totalConflicts + "</strong> • शेष: <strong>" + selOpt.alloc.remaining + "</strong>" +
+            "</div>" +
+          "</div>";
+        var rRows = selOpt.alloc.roomsOut.filter(function (rd) { return rd.count > 0; }).map(function (rd) {
+          var clsTxt = rd.summaryRows.map(function (sr) {
+            return "<strong>Cl-" + esc(sr.cls) + (sr.trade ? ("-" + App.shortTradeTag(sr.trade)) : "") + ":</strong> " + esc(sr.range) + " (" + sr.count + ")";
+          }).join(" • ");
+          var cBadge = rd.conflicts === 0
+            ? "<span class='seat-badge-ok'>✅ 0</span>"
+            : ("<span class='seat-badge-err'>⚠️ " + rd.conflicts + "</span>");
+          return "<tr><td><strong>" + esc(rd.room.name) + "</strong></td><td>" + rd.count + "/" + rd.maxSeats + "</td><td style='text-align:left;font-size:12px;'>" + clsTxt + "</td><td>" + cBadge + "</td></tr>";
+        }).join("");
+
+        roomTableHtml = cmpHtml +
+          "<div class='table-wrap' style='margin-top:6px;'><table>" +
+            "<thead><tr><th style='width:105px;'>कक्ष</th><th style='width:78px;'>सीट भराव</th><th>नया कक्षा व रोल नं. सेटअप (प्रीव्यू)</th><th style='width:72px;'>टकराव</th></tr></thead>" +
+            "<tbody>" + rRows + "</tbody>" +
+          "</table></div>" +
+          "<div class='bar' style='margin-top:8px;margin-bottom:0;justify-content:space-between;'>" +
+            "<button type='button' class='btn-sec btn-mini' data-solver-toggle-map='" + esc(scope) + "'>" +
+              (smartSolverShowMap[scope] ? "🗺️ सीट नक्शा प्रीव्यू छिपाएँ" : "🗺️ इस विकल्प का लाइव सीट नक्शा देखें") +
+            "</button>" +
+            "<button type='button' class='btn-ok' data-solver-apply='" + esc(scope) + "' data-solver-idx='" + selIdx + "'>✅ यही सेटअप लागू करें (1-Click Apply)</button>" +
+          "</div>" +
+          "<div id='" + simMapHostId + "' style='display:" + (smartSolverShowMap[scope] ? "block" : "none") + ";margin-top:8px;'></div>";
+      } else {
+        roomTableHtml =
+          "<div class='bar' style='margin-top:8px;margin-bottom:0;justify-content:flex-end;'>" +
+            "<button type='button' class='btn-ok' data-solver-apply='" + esc(scope) + "' data-solver-idx='" + selIdx + "'>✅ यह सुधार तुरंत लागू करें</button>" +
+          "</div>";
+      }
+
+      drawerHtml = "<div class='smart-preview-drawer'>" +
+        "<div class='smart-preview-head'>" +
+          "<div><strong style='color:var(--navy);font-size:13.5px;'>🔍 चयनित विकल्प का लाइव सेटअप प्रीव्यू — " + esc(selOpt.title) + "</strong></div>" +
+          "<button type='button' class='btn-sec btn-mini' data-solver-close-drawer='" + esc(scope) + "'>बंद करें ×</button>" +
+        "</div>" +
+        "<div class='smart-setup-steps'>" + stepsHtml + "</div>" +
+        roomTableHtml +
+      "</div>";
+    }
+
+    box.innerHTML = "<div class='smart-solver-panel'>" +
+      "<div class='smart-solver-head'>" +
+        "<div class='smart-solver-title'>🧠 स्मार्ट समस्या समाधान सहायक (प्रायोरिटी क्रम में सर्वोत्तम विकल्प) — " + esc(App.formatShortDate(dateVal)) + " • " + esc(shiftName) + "</div>" +
+        (hasActiveSmart ? ("<button type='button' class='btn-sec btn-mini' data-solver-clear='" + esc(scope) + "'>↩️ स्मार्ट सेटिंग हटाएँ</button>") : "") +
+      "</div>" +
+      "<div class='smart-problem-pills'>" + probPills + "</div>" +
+      mathHtml +
+      "<div style='font-size:12px;color:var(--muted);margin-bottom:7px;'>किसी भी प्रायोरिटी विकल्प पर क्लिक करके उसका पूरा कक्ष-वार नया सेटअप व सीट नक्शा पहले देखें, फिर पसंद आने पर <strong>✅ लागू करें</strong> दबाएँ (गलती लगे तो ऊपर <strong>↩️ Undo</strong> उपलब्ध है):</div>" +
+      "<div class='smart-options-grid'>" + cardsHtml + "</div>" +
+      drawerHtml +
+    "</div>";
+
+    // If user toggled the candidate mini seat-map preview ON, render it right inside the drawer!
+    if (selIdx >= 0 && opts[selIdx] && opts[selIdx].alloc && !opts[selIdx].isActionOnly && smartSolverShowMap[scope]) {
+      renderLiveSeatMap("smartSimMap_" + scope, opts[selIdx].alloc);
+    }
+  }
+
+
+  // =========================================================================
+  // [TAB 3 & TAB 7 SMART PRIORITY PROBLEM SOLVERS (v5.2)]
+  // =========================================================================
+  function renderStudentSmartSolver(builtPools) {
+    var box = $("stuSmartSolverBox");
+    if (!box) return;
+    var problems = [], opts = [];
+    var mismatched = [];
+
+    App.state.classes.forEach(function (c) {
+      var cn = String(c.cls || "");
+      var bgt = c.bgtTotal || ((Number(c.boys) || 0) + (Number(c.girls) || 0));
+      var stats = builtPools.statsByCls[cn] || { active: 0, bgtTotal: bgt };
+      var diff = stats.active - (stats.bgtTotal || bgt);
+      if (bgt > 0 && diff !== 0 && !mismatched.some(function (x) { return x.cls === cn; })) {
+        mismatched.push({ cls: cn, active: stats.active, bgt: stats.bgtTotal || bgt, diff: diff });
+      }
+    });
+
+    if (mismatched.length > 0) {
+      problems.push("BGT व रोल नंबर संख्या में अंतर: " + mismatched.map(function (m) {
+        return "कक्षा " + m.cls + " (BGT " + m.bgt + ", Active " + m.active + ")";
+      }).join(", "));
+
+      var previewSyncRows = App.state.classes.map(function (c) {
+        var tot = (Number(c.boys) || 0) + (Number(c.girls) || 0);
+        var nsoCnt = Object.keys(App.parseNsoSet(c.nso)).length;
+        var st = parseInt(c.start, 10) || (parseInt(c.cls, 10) * 100 + 1);
+        var newEnd = (tot > 0) ? (st + tot + nsoCnt - 1) : 0;
+        return "<tr><td><strong>Cl-" + esc(c.cls) + "-" + esc(c.sec || "A") + "</strong></td><td>" + tot + "</td><td>" + st + " – " + newEnd + "</td><td>" + nsoCnt + "</td></tr>";
+      }).join("");
+
+      opts.push({
+        id: "STU_SYNC_BGT",
+        title: "BGT संख्या के अनुसार सभी Roll End स्वतः मिलाएँ (1-Click Sync)",
+        detail: "प्रत्येक कक्षा का Roll End (NSO जोड़कर) उसकी BGT छात्र संख्या से स्वतः मिला देता है।",
+        steps: ["BGT बनाम Active अंतर = 0 हो जाएगा", "NSO छात्र सुरक्षित बाहर रहेंगे", "Undo बटन से कभी भी वापस ला सकते हैं"],
+        previewHtml: "<div class='table-wrap'><table><thead><tr><th>कक्षा</th><th>BGT छात्र</th><th>नया Roll Range</th><th>NSO</th></tr></thead><tbody>" + previewSyncRows + "</tbody></table></div>",
+        action: "SYNC_BGT"
+      });
+      opts.push({
+        id: "STU_AUTO_SERIES",
+        title: "नई मानक Roll Series (601, 701, 801...) ऑटो-जनरेट करें",
+        detail: "यदि शुरुआती रोल नंबर गड़बड़ हों तो सभी कक्षाओं के लिए साफ़ क्रमवार रोल नंबर बना देता है।",
+        steps: ["कक्षा 6 = 601..., कक्षा 7 = 701... क्रम बनेगा", "BGT के कुल छात्रों से सटीक मेल"],
+        previewHtml: "<div class='hint' style='color:var(--navy);font-weight:700;'>सभी " + App.state.classes.length + " कक्षाओं की मानक रोल सीरीज़ एक क्लिक में अपडेट होगी।</div>",
+        action: "AUTO_ROLL"
+      });
+    }
+
+    var vocArr = Array.isArray(App.state.vocational) ? App.state.vocational : [];
+    if (vocArr.length > 0) {
+      var vSync = App.syncVocationalWithRoster();
+      if (vSync.unlinked > 0) {
+        problems.push("वोकेशनल Format 7A के " + vSync.unlinked + "/" + vSync.total + " छात्र अभी SRNO पर हैं (Roll List से लिंक नहीं)।");
+        opts.push({
+          id: "STU_LINK_VOC",
+          title: "कक्षा 9–12 की Excel रोल लिस्ट अपलोड कर SRNO से रोल लिंक करें",
+          detail: "Step 2 में कक्षा-वार शाला दर्पण Excel (.xls/.xlsx) अपलोड होते ही SR-xxxx की जगह असली रोल नंबर स्वतः जुड़ जाएँगे।",
+          steps: ["Step 2 थोक अपलोड या तालिका के 📤 बटन से फ़ाइल चुनें", "Format 7A के SRNO स्वतः रोल नंबर से जुड़ेंगे"],
+          previewHtml: "<div class='hint' style='color:var(--navy);'>क्लिक करते ही स्क्रीन Step 2 के रोल नंबर अपलोड बॉक्स पर पहुँच जाएगी।</div>",
+          action: "FOCUS_ROLL_UPLOAD"
+        });
+      }
+    }
+
+    if (!App.state.roster || !App.state.roster.length) {
+      problems.push("व्यक्तिगत रोल लिस्ट (नाम, पिता का नाम, SR नं.) अभी अपलोड नहीं है — अंक सूची व कक्ष उपस्थिति पत्रक में नाम खाली रहेंगे।");
+      opts.push({
+        id: "STU_UPLOAD_ROSTER",
+        title: "शाला दर्पण की कक्षा-वार Excel / CSV रोल लिस्ट अपलोड करें (Step 2)",
+        detail: "एक बार रोल लिस्ट अपलोड करते ही अंक सूची, कक्ष उपस्थिति पत्रक (SR नं. सहित) और लाइव कक्ष प्रीव्यू में नाम व पिता का नाम स्वतः दिखने लगेंगे।",
+        steps: ["Step 2 में जाकर कक्षा की .xls / .xlsx / .csv फ़ाइल चुनें", "डमी NSO रोल नंबर स्वतः अलग हो जाएँगे"],
+        previewHtml: "<div class='hint' style='color:var(--navy);'>क्लिक करते ही Step 2 का रोल नंबर अपलोड विकल्प खुल जाएगा।</div>",
+        action: "FOCUS_ROLL_UPLOAD"
+      });
+    }
+
+    smartSolverStore.stu = { problems: problems, options: opts };
+    if (!problems.length || !opts.length) { box.innerHTML = ""; return; }
+
+    var sel = smartSolverSelected.stu;
+    if (sel >= opts.length) { sel = -1; smartSolverSelected.stu = -1; }
+
+    var probPills = problems.map(function (p) { return "<span class='smart-prob-pill'>⚠️ " + esc(p) + "</span>"; }).join("");
+    var cards = opts.map(function (o, oi) {
+      var isSel = (oi === sel);
+      var pCls = oi === 0 ? "priority-badge p1" : "priority-badge p2";
+      return "<div class='smart-opt-card" + (oi === 0 ? " best-opt" : "") + (isSel ? " selected" : "") + "' data-stu-sol-sel='" + oi + "'>" +
+        "<div class='smart-opt-top'><span class='" + pCls + "'>" + (oi === 0 ? "⭐ प्रायोरिटी 1" : ("प्रायोरिटी " + (oi + 1))) + "</span>" +
+          (isSel ? "<span style='font-size:11px;font-weight:800;color:var(--blue);'>👁️ विवरण खुला</span>" : "") +
+        "</div>" +
+        "<div class='smart-opt-title'>" + esc(o.title) + "</div>" +
+        "<div class='smart-opt-desc'>" + esc(o.detail) + "</div>" +
+        "<div class='smart-opt-actions'>" +
+          "<button type='button' class='btn-sec btn-mini' data-stu-sol-sel='" + oi + "'>👁️ सेटअप देखें</button>" +
+          "<button type='button' class='btn-ok btn-mini' data-stu-sol-apply='" + oi + "'>✅ लागू करें</button>" +
+        "</div></div>";
+    }).join("");
+
+    var drawer = "";
+    if (sel >= 0 && opts[sel]) {
+      var so = opts[sel];
+      drawer = "<div class='smart-preview-drawer'>" +
+        "<div class='smart-preview-head'><strong style='color:var(--navy);'>🔍 समाधान सेटअप — " + esc(so.title) + "</strong>" +
+        "<button type='button' class='btn-sec btn-mini' data-stu-sol-sel='-1'>बंद करें ×</button></div>" +
+        "<div class='smart-setup-steps'>" + so.steps.map(function (x) { return "<span class='smart-step-tag'>✓ " + esc(x) + "</span>"; }).join("") + "</div>" +
+        so.previewHtml +
+        "<div class='bar' style='margin-top:8px;margin-bottom:0;justify-content:flex-end;'>" +
+          "<button type='button' class='btn-ok' data-stu-sol-apply='" + sel + "'>✅ यही सुधार लागू करें</button>" +
+        "</div></div>";
+    }
+
+    box.innerHTML = "<div class='smart-solver-panel'>" +
+      "<div class='smart-solver-head'><div class='smart-solver-title'>🧠 छात्र डेटा समस्या समाधान सहायक (प्रायोरिटी क्रम में)</div></div>" +
+      "<div class='smart-problem-pills'>" + probPills + "</div>" +
+      "<div class='smart-options-grid'>" + cards + "</div>" + drawer + "</div>";
+  }
+
+  function renderDutySmartSolver(alloc) {
+    var box = $("dutySmartSolverBox");
+    if (!box) return;
+    var duty = App.generateDutyRoster(alloc);
+    var vacantTotal = 0, vacantRooms = [];
+    duty.roomAssignments.forEach(function (ra) {
+      var miss = ra.invigilators.filter(function (inv) { return String(inv.name || "").indexOf("रिक्त") !== -1; }).length;
+      if (miss > 0) { vacantTotal += miss; vacantRooms.push(ra.roomName + " (" + miss + ")"); }
+    });
+
+    if (vacantTotal === 0) { box.innerHTML = ""; return; }
+
+    var problems = [
+      "वीक्षक कम पड़ रहे हैं: " + vacantRooms.join(", ") + " में कुल " + vacantTotal + " वीक्षक पद रिक्त हैं (" + alloc.shiftName + ")।"
+    ];
+    var opts = [];
+
+    // Simulate Mode = ONE (1 invigilator per room)
+    var curMode = App.state.ui.dutyInvigMode || "AUTO";
+    if (curMode !== "ONE") {
+      var savedMode = App.state.ui.dutyInvigMode;
+      App.state.ui.dutyInvigMode = "ONE";
+      var simOne = App.generateDutyRoster(alloc);
+      App.state.ui.dutyInvigMode = savedMode;
+      var vacOne = 0;
+      simOne.roomAssignments.forEach(function (ra) {
+        vacOne += ra.invigilators.filter(function (inv) { return String(inv.name || "").indexOf("रिक्त") !== -1; }).length;
+      });
+      if (vacOne < vacantTotal) {
+        var rRows = simOne.roomAssignments.map(function (ra) {
+          return "<tr><td><strong>" + esc(ra.roomName) + "</strong></td><td>" + ra.students + "</td><td style='text-align:left;'>" + ra.invigilators.map(function (x) { return esc(x.name); }).join(", ") + "</td></tr>";
+        }).join("");
+        opts.push({
+          id: "DUTY_MODE_ONE",
+          title: "सभी कक्षों में 1-1 वीक्षक मोड चुनें (सीमित स्टाफ़ हेतु)",
+          detail: "हर सक्रिय कमरे में 1-1 वीक्षक लगाकर रिक्त पद " + vacantTotal + " से घटाकर " + vacOne + " कर देता है।",
+          steps: ["प्रति कक्ष वीक्षक नियम: " + curMode + " → ONE (1 प्रति कक्ष)", "रिक्त पद: " + vacantTotal + " → " + vacOne],
+          beforeAfter: "रिक्त वीक्षक: " + vacantTotal + " → " + vacOne,
+          previewHtml: "<div class='table-wrap'><table><thead><tr><th>कक्ष</th><th>छात्र</th><th>नियुक्त वीक्षक (प्रीव्यू)</th></tr></thead><tbody>" + rRows + "</tbody></table></div>",
+          action: "SET_DUTY_ONE"
+        });
+      }
+    }
+
+    if (curMode === "TWO") {
+      var savedM2 = App.state.ui.dutyInvigMode;
+      App.state.ui.dutyInvigMode = "AUTO";
+      var simAuto = App.generateDutyRoster(alloc);
+      App.state.ui.dutyInvigMode = savedM2;
+      var vacAuto = 0;
+      simAuto.roomAssignments.forEach(function (ra) {
+        vacAuto += ra.invigilators.filter(function (inv) { return String(inv.name || "").indexOf("रिक्त") !== -1; }).length;
+      });
+      if (vacAuto < vacantTotal) {
+        opts.push({
+          id: "DUTY_MODE_AUTO",
+          title: "Auto मोड चुनें (सामान्य कक्ष 1, बड़े हॉल में 2 वीक्षक)",
+          detail: "छोटे कक्षों में 1 और बड़े हॉल में 2 वीक्षक रखकर रिक्त पद " + vacantTotal + " से " + vacAuto + " करता है।",
+          steps: ["वीक्षक नियम: TWO → AUTO", "रिक्त पद: " + vacantTotal + " → " + vacAuto],
+          beforeAfter: "रिक्त वीक्षक: " + vacantTotal + " → " + vacAuto,
+          previewHtml: "<div class='hint' style='color:var(--navy);font-weight:700;'>सामान्य कमरों में 1 और ≥50 सीट हॉल में 2 वीक्षक लगेंगे।</div>",
+          action: "SET_DUTY_AUTO"
+        });
+      }
+    }
+
+    if (App.state.ui.rmDistMode !== "BEST_FIT") {
+      opts.push({
+        id: "DUTY_BEST_FIT",
+        title: "कम कमरे खोलने वाला Best-Fit मोड लागू करें (कम वीक्षक लगेंगे)",
+        detail: "बड़े हॉल पहले भरकर कुल सक्रिय कमरे कम करता है जिससे सीमित स्टाफ़ में पूरी ड्यूटी लग सके।",
+        steps: ["Tab 5 वितरण: Best-Fit (न्यूनतम कमरे)", "कम कमरे खुलने से कम वीक्षक चाहिएँगे"],
+        beforeAfter: "न्यूनतम कक्ष = कम वीक्षक",
+        previewHtml: "<div class='hint' style='color:var(--navy);font-weight:700;'>सीटिंग वितरण Best-Fit पर सेट होकर ड्यूटी सूची तुरंत अपडेट होगी।</div>",
+        action: "SET_BEST_FIT"
+      });
+    }
+
+    if (duty.onLeaveList && duty.onLeaveList.length > 0) {
+      opts.push({
+        id: "DUTY_CHECK_LEAVE",
+        title: "अवकाश पर टिक (" + duty.onLeaveList.length + " कार्मिक) की जाँच करें या नया स्टाफ़ जोड़ें",
+        detail: "यदि कोई कार्मिक आज उपस्थित हो गया है तो 'आज अवकाश' से टिक हटाएँ या नया कार्मिक जोड़ें।",
+        steps: ["अवकाश पर: " + duty.onLeaveList.map(function (l) { return l.name; }).join(", ")],
+        beforeAfter: duty.onLeaveList.length + " अवकाश पर",
+        previewHtml: "<div class='hint' style='color:var(--navy);'>नीचे स्टाफ़ तालिका से 'आज अवकाश' अनटिक करें या '+ नया कार्मिक जोड़ें' दबाएँ।</div>",
+        action: "FOCUS_STAFF"
+      });
+    }
+
+    smartSolverStore.duty = { problems: problems, options: opts };
+    var sel = smartSolverSelected.duty;
+    if (sel >= opts.length) { sel = -1; smartSolverSelected.duty = -1; }
+
+    var cards = opts.map(function (o, oi) {
+      var isSel = (oi === sel);
+      var pCls = oi === 0 ? "priority-badge p1" : "priority-badge p2";
+      return "<div class='smart-opt-card" + (oi === 0 ? " best-opt" : "") + (isSel ? " selected" : "") + "' data-duty-sol-sel='" + oi + "'>" +
+        "<div class='smart-opt-top'><span class='" + pCls + "'>" + (oi === 0 ? "⭐ प्रायोरिटी 1 (सर्वोत्तम)" : ("प्रायोरिटी " + (oi + 1))) + "</span></div>" +
+        "<div class='smart-opt-title'>" + esc(o.title) + "</div>" +
+        "<div class='smart-opt-desc'>" + esc(o.detail) + "</div>" +
+        "<div class='smart-impact-row'><span class='impact-chip good'>" + esc(o.beforeAfter) + "</span></div>" +
+        "<div class='smart-opt-actions'>" +
+          "<button type='button' class='btn-sec btn-mini' data-duty-sol-sel='" + oi + "'>👁️ सेटअप देखें</button>" +
+          "<button type='button' class='btn-ok btn-mini' data-duty-sol-apply='" + oi + "'>✅ लागू करें</button>" +
+        "</div></div>";
+    }).join("");
+
+    var drawer = "";
+    if (sel >= 0 && opts[sel]) {
+      var so = opts[sel];
+      drawer = "<div class='smart-preview-drawer'>" +
+        "<div class='smart-preview-head'><strong style='color:var(--navy);'>🔍 वीक्षण ड्यूटी समाधान प्रीव्यू — " + esc(so.title) + "</strong>" +
+        "<button type='button' class='btn-sec btn-mini' data-duty-sol-sel='-1'>बंद करें ×</button></div>" +
+        "<div class='smart-setup-steps'>" + so.steps.map(function (x) { return "<span class='smart-step-tag'>✓ " + esc(x) + "</span>"; }).join("") + "</div>" +
+        so.previewHtml +
+        "<div class='bar' style='margin-top:8px;margin-bottom:0;justify-content:flex-end;'>" +
+          "<button type='button' class='btn-ok' data-duty-sol-apply='" + sel + "'>✅ यही सेटअप लागू करें</button>" +
+        "</div></div>";
+    }
+
+    box.innerHTML = "<div class='smart-solver-panel'>" +
+      "<div class='smart-solver-head'><div class='smart-solver-title'>🧠 वीक्षण ड्यूटी समस्या समाधान सहायक (प्रायोरिटी क्रम में)</div></div>" +
+      "<div class='smart-problem-pills'><span class='smart-prob-pill'>⚠️ " + esc(problems[0]) + "</span></div>" +
+      "<div class='smart-options-grid'>" + cards + "</div>" + drawer + "</div>";
   }
 
   function renderRoomsTab() {
@@ -678,6 +1094,7 @@
         "</div>" +
       "</div>" + warnHtml;
 
+    renderSmartSolverBox("rm", "rmSmartSolverBox", dVal, activeShift, pat, cur);
     renderLiveSeatMap("rmLiveSeatMapContainer", cur);
   }
 
@@ -726,6 +1143,7 @@
     var dVal = App.state.ui.prDate || App.getUniqueExamDates()[0] || "";
     var shVal = (App.state.ui.prShift === "द्वितीय पारी") ? "द्वितीय पारी" : "प्रथम पारी";
     var alloc = App.allocateShiftSeating(dVal, shVal, App.state.ui.defaultPattern || "VERTICAL_CONT");
+    renderDutySmartSolver(alloc);
     $("dutyLivePreview").innerHTML = buildDutyOrderHtml(alloc, formatDisplayDate(dVal));
   }
 
@@ -1775,12 +2193,14 @@
         ? "<div style='color:var(--amber);font-weight:700;margin-top:4px;'>⚠️ ध्यान दें: अभी Tab 3 (Step 2) में Excel रोल लिस्ट अपलोड नहीं है, इसलिए केवल रोल नं. छपेंगे। नाम व पिता का नाम स्वतः भरने के लिए कक्षा-वार Excel रोल लिस्ट अपलोड करें।</div>"
         : "";
       $("prSummaryBar").innerHTML = "<div>📋 <strong>परीक्षा परिणाम अङ्क सूची मोड सक्रिय</strong> — क्र.सं., रोल नं., नाम व पिता का नाम (NSO स्वतः बाहर, S.R. No. नहीं)।" + rosterWarn + "</div>";
+      if ($("prSmartSolverBox")) $("prSmartSolverBox").innerHTML = "";
       $("printOutputArea").innerHTML = buildAwardListHtml();
       return;
     }
 
     if (fmt === "COMBINED_TT") {
       $("prSummaryBar").innerHTML = "<div>📅 <strong>संयुक्त समय-सारणी एवं परीक्षार्थी संख्या (कक्षा 6–12)</strong> — चौड़े <strong>A4 Landscape</strong> लेआउट में प्रिंट रेडी।</div>";
+      if ($("prSmartSolverBox")) $("prSmartSolverBox").innerHTML = "";
       $("printOutputArea").innerHTML = buildCombinedTimetableHtml();
       return;
     }
@@ -1807,6 +2227,10 @@
       return "<div><strong>" + esc(al.shiftName) + ":</strong> कक्षाएँ [" + esc(al.activeClasses.join(", ") || "—") + "] | कुल " + al.totalEligible + " | बैठे " + al.totalSeated +
         (al.remaining > 0 ? (" | <span style='color:var(--red);'>⚠️ शेष " + al.remaining + "</span>") : " | ✅ पूर्ण") + confBadge + tradeInfo + unlWarn + warnNote + "</div>";
     }).join("") + rosterNoteAtt;
+
+    // Smart Priority Problem Solver in Tab 6 (shows automatically if any shift has overflow/conflicts)
+    var probAlloc = allocs.find(function (al) { return al.remaining > 0 || al.totalConflicts > 0 || (al.slotWarnings && al.slotWarnings.length > 0); }) || allocs[0];
+    renderSmartSolverBox("pr", "prSmartSolverBox", dVal, probAlloc.shiftName, pat, probAlloc);
 
     // Update Tab 6 toggleable Live Room Preview if open
     var prMapPanel = $("prSeatMapPanel");
@@ -1966,7 +2390,7 @@
 
   function shareOnWhatsapp() {
     var link = (window.location && /^https?:/i.test(window.location.href)) ? window.location.href : "";
-    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v5.0)*\n" +
+    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v5.2)*\n" +
       "✅ शाला दर्पण BGT.pdf, Roll List व Format 7A का सीधा सपोर्ट\n" +
       "✅ लाइव कक्ष प्रीव्यू (0 टकराव जाँच), पारी-वार Auto/Manual Room Skip व 1 A4 पर दोनों पारियों का कक्ष चार्ट\n" +
       "✅ मार्केट साइज/A4 अंक सूची, SR नं. सहित कक्ष उपस्थिति पत्रक, ब्लैंक आउट-पास रजिस्टर व 1–9 कैडर वीक्षण ड्यूटी आदेश\n" +
@@ -2503,8 +2927,126 @@
       }
     });
 
-    // Live Room Preview: Delegated Filter, Zoom Modal, Desktop Hover Tooltip & Mobile Tap Inspector
+    // Live Room Preview & Smart Priority Problem-Solver Delegated Handlers
     document.addEventListener("click", function (e) {
+      var openSolBtn = e.target.closest ? e.target.closest("[data-open-solver]") : null;
+      if (openSolBtn) {
+        var sc0 = openSolBtn.getAttribute("data-open-solver") || "rm";
+        smartSolverSelected[sc0] = 0;
+        var st0 = smartSolverStore[sc0];
+        if (st0) renderSmartSolverBox(sc0, st0.boxId, st0.dateVal, st0.shiftName, st0.pat, st0.analysis.current);
+        var boxEl = $(sc0 === "pr" ? "prSmartSolverBox" : "rmSmartSolverBox");
+        if (boxEl && boxEl.scrollIntoView) boxEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+      var applySolBtn = e.target.closest ? e.target.closest("[data-solver-apply]") : null;
+      if (applySolBtn) {
+        var scA = applySolBtn.getAttribute("data-solver-apply");
+        var idxA = Number(applySolBtn.getAttribute("data-solver-idx"));
+        var stA = smartSolverStore[scA];
+        if (stA && stA.analysis && stA.analysis.options && stA.analysis.options[idxA]) {
+          var chosenOpt = stA.analysis.options[idxA];
+          if (App.applySmartSolution(stA.dateVal, stA.shiftName, chosenOpt)) {
+            smartSolverShowMap[scA] = false;
+            App.saveState(false);
+            App.renderAll();
+            App.showToast("✅ समाधान लागू हुआ: " + chosenOpt.title + " (वापस लाने हेतु ↩️ Undo दबाएँ)");
+          }
+        }
+        return;
+      }
+      var selSolBtn = e.target.closest ? e.target.closest("[data-solver-select]") : null;
+      if (selSolBtn) {
+        var scS = selSolBtn.getAttribute("data-solver-select");
+        var idxS = Number(selSolBtn.getAttribute("data-solver-idx"));
+        smartSolverSelected[scS] = idxS;
+        var stS = smartSolverStore[scS];
+        if (stS) renderSmartSolverBox(scS, stS.boxId, stS.dateVal, stS.shiftName, stS.pat, stS.analysis.current);
+        return;
+      }
+      var closeDrBtn = e.target.closest ? e.target.closest("[data-solver-close-drawer]") : null;
+      if (closeDrBtn) {
+        var scC = closeDrBtn.getAttribute("data-solver-close-drawer");
+        smartSolverSelected[scC] = -1;
+        smartSolverShowMap[scC] = false;
+        var stC = smartSolverStore[scC];
+        if (stC) renderSmartSolverBox(scC, stC.boxId, stC.dateVal, stC.shiftName, stC.pat, stC.analysis.current);
+        return;
+      }
+      var mapTogBtn = e.target.closest ? e.target.closest("[data-solver-toggle-map]") : null;
+      if (mapTogBtn) {
+        var scM = mapTogBtn.getAttribute("data-solver-toggle-map");
+        smartSolverShowMap[scM] = !smartSolverShowMap[scM];
+        var stM = smartSolverStore[scM];
+        if (stM) renderSmartSolverBox(scM, stM.boxId, stM.dateVal, stM.shiftName, stM.pat, stM.analysis.current);
+        return;
+      }
+      var stuSel = e.target.closest ? e.target.closest("[data-stu-sol-sel]") : null;
+      if (stuSel) {
+        smartSolverSelected.stu = Number(stuSel.getAttribute("data-stu-sol-sel"));
+        renderStudentsTab();
+        return;
+      }
+      var stuApp = e.target.closest ? e.target.closest("[data-stu-sol-apply]") : null;
+      if (stuApp) {
+        var sIdx = Number(stuApp.getAttribute("data-stu-sol-apply"));
+        var sOpt = smartSolverStore.stu && smartSolverStore.stu.options && smartSolverStore.stu.options[sIdx];
+        if (sOpt) {
+          if (sOpt.action === "SYNC_BGT") {
+            if (App.pushUndoSnapshot) App.pushUndoSnapshot("BGT से Roll Sync से पूर्व");
+            $("btnSyncRollFromBgt") && $("btnSyncRollFromBgt").click();
+          } else if (sOpt.action === "AUTO_ROLL") {
+            if (App.pushUndoSnapshot) App.pushUndoSnapshot("Auto Roll Series से पूर्व");
+            $("btnAutoRollAll") && $("btnAutoRollAll").click();
+          } else if (sOpt.action === "FOCUS_ROLL_UPLOAD") {
+            var upEl = $("sdStudentFile");
+            if (upEl) { upEl.scrollIntoView && upEl.scrollIntoView({ behavior: "smooth", block: "center" }); upEl.focus(); }
+            App.showToast("Step 2 में अपनी कक्षा-वार Excel/CSV रोल फ़ाइल चुनें।");
+          }
+        }
+        return;
+      }
+      var dutySel = e.target.closest ? e.target.closest("[data-duty-sol-sel]") : null;
+      if (dutySel) {
+        smartSolverSelected.duty = Number(dutySel.getAttribute("data-duty-sol-sel"));
+        renderDutyTab();
+        return;
+      }
+      var dutyApp = e.target.closest ? e.target.closest("[data-duty-sol-apply]") : null;
+      if (dutyApp) {
+        var dIdx = Number(dutyApp.getAttribute("data-duty-sol-apply"));
+        var dOpt = smartSolverStore.duty && smartSolverStore.duty.options && smartSolverStore.duty.options[dIdx];
+        if (dOpt) {
+          if (App.pushUndoSnapshot) App.pushUndoSnapshot("वीक्षण ड्यूटी समाधान से पूर्व");
+          if (dOpt.action === "SET_DUTY_ONE") {
+            App.state.ui.dutyInvigMode = "ONE";
+            App.saveState(false); renderDutyTab(); App.showToast("✅ सभी कक्षों में 1-1 वीक्षक सेट हो गया!");
+          } else if (dOpt.action === "SET_DUTY_AUTO") {
+            App.state.ui.dutyInvigMode = "AUTO";
+            App.saveState(false); renderDutyTab(); App.showToast("✅ Auto वीक्षक मोड लागू हो गया!");
+          } else if (dOpt.action === "SET_BEST_FIT") {
+            App.state.ui.rmDistMode = "BEST_FIT";
+            App.saveState(false); App.renderAll(); App.showToast("✅ Best-Fit (कम कमरे) लागू होकर ड्यूटी अपडेट हुई!");
+          } else if (dOpt.action === "FOCUS_STAFF") {
+            var stTbl = $("staffTableBody");
+            if (stTbl && stTbl.scrollIntoView) stTbl.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        }
+        return;
+      }
+            var clrSolBtn = e.target.closest ? e.target.closest("[data-solver-clear]") : null;
+      if (clrSolBtn) {
+        var scR = clrSolBtn.getAttribute("data-solver-clear");
+        var stR = smartSolverStore[scR];
+        if (stR) {
+          if (App.pushUndoSnapshot) App.pushUndoSnapshot("स्मार्ट सेटिंग हटाने से पूर्व");
+          App.setSlotAdvConfig(stR.dateVal, stR.shiftName, null);
+          App.saveState(false);
+          App.renderAll();
+          App.showToast("↩️ इस पारी की स्मार्ट सेटिंग हटाकर सामान्य पर ला दी गई।");
+        }
+        return;
+      }
       var fBtn = e.target.closest ? e.target.closest("[data-map-filter]") : null;
       if (fBtn) {
         seatMapFilter = fBtn.getAttribute("data-map-filter") || "ALL";
