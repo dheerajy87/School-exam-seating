@@ -1,4 +1,4 @@
-/* State-Level Universal School Exam Seating System — Modular Stylesheet (v4.0) */
+/* State-Level Universal School Exam Seating System — Modular Stylesheet (v5.0) */
 :root {
   --navy: #0f294a;
   --navy-2: #1e3a8a;
@@ -664,7 +664,7 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
 .aw-table th { background: #f1f5f9; font-size: 8.8px; font-weight: 800; text-align: center; line-height: 1.15; }
 .aw-table td { height: 5.45mm; font-size: 8.8px; line-height: 1.1; }
 .aw-table td.aw-c { text-align: center; }
-.aw-table td.aw-name { text-align: left; white-space: nowrap; }
+.aw-table td.aw-name { text-align: left; white-space: normal; word-break: break-word; line-height: 1.08; }
 .aw-stu-nm { font-weight: 700; font-size: 8.6px; }
 .aw-fat-inline { font-weight: 400; font-size: 7.4px; color: #1e293b; }
 .aw-footer {
@@ -702,29 +702,469 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 680px) {
-  .container { padding: 0 8px; margin-top: 10px; }
-  .card { padding: 12px; }
-  .slips-grid { grid-template-columns: 1fr; }
-  .seat-table td { font-size: 12px; padding: 4px 2px; height: 32px; }
-  .tab-btn { padding: 10px 11px; font-size: 12.5px; }
-  .dock-status { width: 100%; font-size: 11.5px; }
-  .dock-btns { width: 100%; }
-  .dock-btns button { flex: 1 1 auto; padding: 7px 8px; font-size: 12px; }
-  body { padding-bottom: 104px; }
+
+/* =========================================================================
+   v5.0 ADDITIONS: FEEDBACK LINKS, SIMPLE TAB 5, LIVE ROOM PREVIEW,
+   ROOM ATTENDANCE, BLANK OUT-PASS REGISTER & MOBILE-FRIENDLY TYPOGRAPHY
+   ========================================================================= */
+.btn-link-primary,
+.btn-link-sec {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-link-primary { background: var(--navy); color: #ffffff; }
+.btn-link-sec { background: #e2e8f0; color: var(--ink); }
+.btn-mini-link { padding: 5px 10px; min-height: 30px; font-size: 12px; }
+
+/* Tab-level Collapsible Help Box */
+.tab-help-box {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--blue);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.tab-help-box summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--navy);
+  user-select: none;
+  padding: 2px 0;
+}
+.tab-help-box ul {
+  margin: 8px 0 2px;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+.tab-help-box li { margin-bottom: 4px; }
+
+/* Tab 5: Quick Preset, Shift Slot Switch & Advanced Fold */
+.quick-preset-box {
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  border: 1.5px solid #93c5fd;
+  border-radius: 9px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.preset-explain-pill {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--navy);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.shift-slot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.slot-group { display: flex; flex-direction: column; }
+.slot-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-items: center; }
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.seg-btn {
+  border-radius: 0 !important;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  border-right: 1px solid var(--line);
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn.active {
+  background: var(--navy);
+  color: #ffffff;
+}
+.adv-details {
+  background: var(--soft);
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.adv-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: var(--navy);
+  font-size: 13.5px;
+  user-select: none;
+}
+.status-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.status-chip.on { background: var(--green-soft); color: var(--green); }
+.status-chip.auto-off { background: #e2e8f0; color: #475569; }
+.status-chip.man-off { background: var(--red-soft); color: var(--red); }
+
+/* Live Room Preview (Room Seat Preview) */
+.seat-map-details {
+  background: #ffffff;
+  border: 1.5px solid #93c5fd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.seat-map-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--navy);
+  user-select: none;
+}
+.seat-map-hint-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--blue-soft);
+  color: var(--blue);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.seat-map-panel {
+  background: #f8fafc;
+  border: 1.5px solid #93c5fd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.seat-map-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--navy);
+  font-size: 13.5px;
+}
+.seat-map-host { margin-top: 10px; }
+.seat-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.seat-legend-pill {
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.seat-legend-pill.active {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px rgba(15, 41, 74, 0.22);
+  background: var(--navy);
+  color: #ffffff;
+}
+.seat-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.seat-rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 10px;
+}
+.seat-room-card {
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 9px;
+  transition: border-color 0.15s ease;
+}
+.seat-room-card.has-conflict { border-color: #ef4444; background: #fffafa; }
+.seat-room-card.room-off { opacity: 0.65; background: #f8fafc; border-style: dashed; }
+.seat-room-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.seat-room-title { font-weight: 800; font-size: 13px; color: var(--navy); }
+.seat-room-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+.seat-room-badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.seat-badge-ok {
+  background: var(--green-soft); color: var(--green);
+  padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+}
+.seat-badge-err {
+  background: var(--red-soft); color: var(--red);
+  padding: 2px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+}
+.seat-board-strip {
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #475569;
+  background: #e2e8f0;
+  border-radius: 4px;
+  padding: 2px;
+  margin-bottom: 5px;
+  letter-spacing: 0.4px;
+}
+.seat-mini-grid {
+  display: grid;
+  gap: 3px;
+}
+.seat-cell {
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  padding: 1px;
+  overflow: hidden;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.seat-cell:hover { transform: scale(1.08); z-index: 2; }
+.seat-cell.seat-empty {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #94a3b8;
+  font-weight: 500;
+}
+.seat-cell.seat-na {
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: default;
+}
+.seat-cell.seat-conflict {
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.28);
+  animation: seatPulse 1.4s infinite;
+}
+.seat-cell.seat-dimmed { opacity: 0.18; }
+@keyframes seatPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.45); }
+  50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
 }
 
+/* Class Color Palette for Seat Map */
+.cls-6  { background: #dcfce7; color: #166534; border-color: #86efac; }
+.cls-7  { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.cls-8  { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+.cls-9  { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+.cls-10 { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+.cls-11 { background: #ccfbf1; color: #115e59; border-color: #5eead4; }
+.cls-12 { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+.cls-other { background: #e2e8f0; color: #1e293b; border-color: #94a3b8; }
+
+/* Floating Tooltip, Mobile Tap Inspector & Zoom Modal */
+.seat-tooltip {
+  position: fixed;
+  z-index: 1200;
+  pointer-events: none;
+  background: #0f172a;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  max-width: 270px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+}
+.seat-tap-bar {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 72px;
+  z-index: 1100;
+  background: #0f294a;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35);
+}
+.seat-tap-text { line-height: 1.4; }
+.seat-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(15, 23, 42, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.seat-modal-box {
+  background: #ffffff;
+  border-radius: 12px;
+  width: min(920px, 96vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+.seat-modal-head {
+  background: var(--navy);
+  color: #ffffff;
+  padding: 11px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.seat-modal-title { font-weight: 800; font-size: 15px; }
+.seat-modal-body { padding: 14px; overflow: auto; }
+.zoom-seat-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 10px; }
+.zoom-seat-table th, .zoom-seat-table td {
+  border: 1.5px solid #334155;
+  text-align: center;
+  padding: 6px 4px;
+  font-size: 13px;
+}
+.zoom-seat-table th { background: #e2e8f0; color: var(--navy); font-weight: 800; }
+.zoom-seat-table td.z-conflict { border: 2.5px solid #dc2626 !important; background: #fee2e2 !important; color: #991b1b !important; }
+.zoom-stu-sub { display: block; font-size: 10px; font-weight: 600; opacity: 0.9; margin-top: 1px; }
+
+/* Print Preview Wrapper for Easy Horizontal Scrolling on Mobile */
+.print-preview-stage {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Upgraded Room Attendance Sheet & Out-Pass Register */
+.att-sheet-table thead { display: table-header-group; }
+.att-sheet-table tr { page-break-inside: avoid; }
+.att-sheet-table th, .att-sheet-table td {
+  border: 1px solid #000000;
+  padding: 3.5px 4px;
+  font-size: 11px;
+  color: #000000;
+}
+.att-sheet-table td { height: 22px; }
+.outpass-table th, .outpass-table td {
+  border: 1px solid #000000;
+  padding: 3px 4px;
+  font-size: 11px;
+  color: #000000;
+  text-align: center;
+}
+.outpass-table td { height: 27px; }
+.outpass-rule {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px dashed #000000;
+  padding: 3px 6px;
+  margin-bottom: 6px;
+  background: #f8fafc;
+}
+
+/* Super-Dense Grid for 11-Row Halls (e.g. Room 6 11x5) in 1-A4 Combined Sheet */
+.combined-room-sheet .seat-table.super-dense-grid th { font-size: 9px; padding: 1.5px 1px; }
+.combined-room-sheet .seat-table.super-dense-grid td { font-size: 10px; padding: 1px; height: 15px; line-height: 1.05; }
+.combined-room-sheet .cr-badge { font-size: 16px; border: 2px solid #000000; padding: 3px 14px; }
+
+/* Landscape Sheet for Combined 6-12 Timetable */
+.landscape-sheet .compact-tt-table th,
+.landscape-sheet .compact-tt-table td {
+  font-size: 11.5px;
+  padding: 4px 5px;
+}
+
+@media (max-width: 720px) {
+  html, body { font-size: 15px; }
+  .container { padding: 0 8px; margin-top: 10px; }
+  .card { padding: 12px; }
+  .card-head h2 { font-size: 16.5px; }
+  label { font-size: 13px; }
+  input[type="text"], input[type="number"], input[type="date"], input[type="file"], select, textarea {
+    font-size: 14.5px;
+    min-height: 42px;
+  }
+  button, .btn-link-primary, .btn-link-sec {
+    font-size: 13.5px;
+    min-height: 42px;
+  }
+  .slips-grid { grid-template-columns: 1fr; }
+  .seat-table td { font-size: 12.5px; padding: 4px 2px; height: 32px; }
+  .tab-btn { padding: 11px 12px; font-size: 13.5px; }
+  .dock-status { width: 100%; font-size: 12px; }
+  .dock-btns { width: 100%; }
+  .dock-btns button { flex: 1 1 auto; padding: 8px 8px; font-size: 13px; min-height: 40px; }
+  .slot-actions { margin-left: 0; width: 100%; }
+  .seat-rooms-grid { grid-template-columns: 1fr; }
+  body { padding-bottom: 112px; }
+}
+
+@page { size: A4 portrait; margin: 7.5mm; }
+@page landscapePage { size: A4 landscape; margin: 7mm; }
+
 @media print {
-  @page { size: A4 portrait; margin: 8mm; }
-  html, body { background: #ffffff !important; color: #000000 !important; padding-bottom: 0 !important; }
-  .app-header, .nav-wrap, .no-print, .toast, .sticky-dock { display: none !important; }
+  html, body { background: #ffffff !important; color: #000000 !important; padding-bottom: 0 !important; font-size: 12px !important; }
+  .app-header, .nav-wrap, .no-print, .toast, .sticky-dock, .seat-tooltip, .seat-tap-bar, .seat-modal-backdrop { display: none !important; }
   .container { max-width: 100%; margin: 0; padding: 0; }
   .tab-page { display: none !important; }
   #tab-print.active { display: block !important; }
   .card { border: none; box-shadow: none; padding: 0; margin: 0; }
-  .print-sheet { border: 1.5px solid #000000; border-radius: 0; padding: 10px; margin-bottom: 10px; }
+  .print-preview-stage { overflow: visible !important; }
+  .print-sheet { border: 1.5px solid #000000; border-radius: 0; padding: 9px; margin-bottom: 8px; }
+  .landscape-sheet { page: landscapePage; }
   .seat-table th, .official-table th, .sheet-title-center .s-room, .door-slip-room, .seat-table td.alt-col,
-  .combined-shift-bar, .combined-room-header .cr-badge, .aw-table th {
+  .combined-shift-bar, .combined-room-header .cr-badge, .aw-table th, .att-sheet-table th, .outpass-table th {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -736,9 +1176,15 @@ td input, td select { min-height: 32px; padding: 4px 6px; font-size: 12.5px; min
     font-weight: 700;
   }
   .slips-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .combined-room-sheet { padding: 6px 8px !important; margin-bottom: 0 !important; page-break-inside: avoid !important; }
-  .combined-room-sheet .seat-table td { height: 20px !important; font-size: 11.5px !important; padding: 2px 1px !important; }
-  .combined-room-sheet .seat-table.dense-grid td { height: 15.5px !important; font-size: 10px !important; padding: 1px !important; }
+  .combined-room-sheet { padding: 5px 7px !important; margin-bottom: 0 !important; page-break-inside: avoid !important; }
+  .combined-room-sheet .combined-room-header { padding-bottom: 3px !important; margin-bottom: 5px !important; }
+  .combined-room-sheet .combined-shift-half { padding: 4px 6px !important; margin-bottom: 5px !important; }
+  .combined-room-sheet .seat-table td { height: 19px !important; font-size: 11px !important; padding: 1.5px 1px !important; }
+  .combined-room-sheet .seat-table.dense-grid td { height: 15px !important; font-size: 9.8px !important; padding: 1px !important; }
+  .combined-room-sheet .seat-table.super-dense-grid td { height: 13.5px !important; font-size: 9.2px !important; padding: 0.5px 1px !important; }
+  .combined-room-sheet .official-table th, .combined-room-sheet .official-table td { font-size: 9.8px !important; padding: 1.5px 3px !important; }
+  .combined-room-sheet .stamp-footer { margin-top: 4px !important; font-size: 10px !important; }
   .award-a4-page { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
   .award-cut-hint { color: #333333; }
+  .outpass-table td { height: 24px !important; }
 }
