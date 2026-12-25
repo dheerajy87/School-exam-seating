@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.2)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.3 — Emerald Edition)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
-  <meta name="theme-color" content="#0f294a" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f294a'/%3E%3Crect x='10' y='12' width='44' height='40' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='12' width='44' height='11' rx='6' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial' font-size='18' font-weight='bold' fill='%230f294a'%3EA4%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230f294a'/%3E%3Crect x='26' y='34' width='128' height='112' rx='16' fill='%23ffffff'/%3E%3Crect x='26' y='34' width='128' height='32' rx='16' fill='%231d4ed8'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial' font-size='44' font-weight='bold' fill='%230f294a'%3EEXAM%3C/text%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23064e3b'/%3E%3Crect x='10' y='12' width='44' height='40' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='12' width='44' height='11' rx='6' fill='%230d9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial' font-size='18' font-weight='bold' fill='%23064e3b'%3EA4%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23064e3b'/%3E%3Crect x='26' y='34' width='128' height='112' rx='16' fill='%23ffffff'/%3E%3Crect x='26' y='34' width='128' height='32' rx='16' fill='%230d9488'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial' font-size='44' font-weight='bold' fill='%23064e3b'%3EEXAM%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <!-- Optional Online Enhancers (Graceful Offline Fallback — Works 100% offline too) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -25,8 +28,9 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
+        <div class="brand-eyebrow no-print">राजस्थान राजकीय विद्यालय • कक्षा 6–12 परीक्षा प्रणाली</div>
         <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.2)</p>
+        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.3 — Emerald Edition)</p>
       </div>
       <div class="header-tools no-print">
         <span class="status-pill" id="saveBadge">Ready</span>
@@ -62,7 +66,7 @@
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
         <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.2)</h2>
+          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.3)</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
