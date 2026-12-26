@@ -374,7 +374,7 @@
       defaultPattern: "VERTICAL_CONT",
       flipRooms: "YES",
       antiAdjacent: "YES",
-      rmPresetMode: "STANDARD_MIN",
+      rmPresetMode: "AUTO_SMART",
       rmCheckShift: "प्रथम पारी",
       rmDistMode: "BEST_FIT",
       rmVocMode: "NORMAL_TAG",
@@ -481,7 +481,7 @@
     if (!mergedUi.slotAdvBySlot || typeof mergedUi.slotAdvBySlot !== "object") mergedUi.slotAdvBySlot = {};
     if (!mergedUi.attendancePresent || typeof mergedUi.attendancePresent !== "object") mergedUi.attendancePresent = {};
     if (!mergedUi.rmCheckShift) mergedUi.rmCheckShift = "प्रथम पारी";
-    if (!mergedUi.rmPresetMode) mergedUi.rmPresetMode = "CUSTOM";
+    if (!mergedUi.rmPresetMode) mergedUi.rmPresetMode = "AUTO_SMART";
     if (!mergedUi.prOutPassMode) mergedUi.prOutPassMode = "ROOM";
     if (!mergedUi.prAttachOutPass) mergedUi.prAttachOutPass = "NO";
 
@@ -828,22 +828,15 @@
 
   App.applyRoomPresetMode = function (presetKey) {
     var ui = App.state.ui;
-    ui.rmPresetMode = presetKey || "STANDARD_MIN";
-    if (presetKey === "TWO_TRACK_ZERO") {
+    ui.rmPresetMode = presetKey || "AUTO_SMART";
+    if (presetKey === "AUTO_SMART" || presetKey === "TWO_TRACK_ZERO" || presetKey === "STANDARD_MIN" || presetKey === "ZERO_CONFLICT") {
       ui.defaultPattern = "VERTICAL_CONT";
       ui.prPattern = "VERTICAL_CONT";
       ui.rmDistMode = "BEST_FIT";
       ui.flipRooms = "YES";
       ui.antiAdjacent = "YES";
       ui.rmAvoidOrphan = "YES";
-    } else if (presetKey === "STANDARD_MIN") {
-      ui.defaultPattern = "VERTICAL_CONT";
-      ui.prPattern = "VERTICAL_CONT";
-      ui.rmDistMode = "BEST_FIT";
-      ui.flipRooms = "YES";
-      ui.antiAdjacent = "YES";
-      ui.rmAvoidOrphan = "YES";
-    } else if (presetKey === "EQUAL_BALANCE") {
+    } else if (presetKey === "CLEAN_SPLIT" || presetKey === "EQUAL_BALANCE") {
       ui.defaultPattern = "VERTICAL_CONT";
       ui.prPattern = "VERTICAL_CONT";
       ui.rmDistMode = "AUTO_BALANCE";
@@ -1181,7 +1174,7 @@
     return bestPlan;
   }
 
-  App.allocateShiftSeating = function (dateVal, shiftName, pattern, simOverride) {
+  function allocateShiftSeatingCore(dateVal, shiftName, pattern, simOverride) {
     var ov = (simOverride && typeof simOverride === "object") ? simOverride : null;
     var slotAdv = ov ? Object.assign({}, App.getSlotAdvConfig(dateVal, shiftName), ov) : App.getSlotAdvConfig(dateVal, shiftName);
 
@@ -1353,6 +1346,86 @@
           seqNeed.push(usableRooms[seqNeed.length]);
         }
         fillOrderIndices = seqNeed.map(function (x) { return x.idx; });
+      }
+    }
+
+    // v5.5 AUTO-FLEX SMALL-ROOM GUARD (1 to 5 students => 100% close extra room via Flex seats)
+    var autoFlexApplied = [];
+    var closedSmallRooms = [];
+    var totalFlexSeatsUsed = 0;
+    var allowAutoFlex = (slotAdv.disableAutoFlex !== true && !isSeparateTradeMode && extraRoomsReq === 0 && totalEligible > 0 && fillOrderIndices.length >= 2);
+    if (allowAutoFlex) {
+      var chosenCopy = fillOrderIndices.slice();
+      // Check if dropping the smallest/last AUTO room leaves 1..5 students that remaining rooms can absorb
+      var dropPos = -1, dropOverflow = 0;
+      for (var dp = chosenCopy.length - 1; dp >= 0; dp--) {
+        var candRi = roomInfos[chosenCopy[dp]];
+        if ((candRi.slotCfg.mode || "AUTO") !== "AUTO") continue;
+        var sumWithout = 0;
+        for (var sp = 0; sp < chosenCopy.length; sp++) {
+          if (sp !== dp) sumWithout += roomInfos[chosenCopy[sp]].maxSeats;
+        }
+        var over = totalEligible - sumWithout;
+        if (over >= 1 && over <= 5) {
+          dropPos = dp;
+          dropOverflow = over;
+          break;
+        }
+      }
+      if (dropPos !== -1) {
+        var droppedRi = roomInfos[chosenCopy[dropPos]];
+        var absorbers = [];
+        for (var ab = 0; ab < chosenCopy.length; ab++) {
+          if (ab === dropPos) continue;
+          var aRi = roomInfos[chosenCopy[ab]];
+          var maxFlexAdd = (aRi.maxSeats >= 50) ? 6 : (aRi.maxSeats >= 20 ? 2 : 0);
+          if (maxFlexAdd > 0) absorbers.push({ ri: aRi, capAdd: maxFlexAdd });
+        }
+        // Prefer larger halls first so regular 35-seat rooms stay untouched whenever possible
+        absorbers.sort(function (a, b) { return b.ri.maxSeats - a.ri.maxSeats; });
+        var totalFlexAvail = 0;
+        absorbers.forEach(function (x) { totalFlexAvail += x.capAdd; });
+        if (totalFlexAvail >= dropOverflow) {
+          chosenCopy.splice(dropPos, 1);
+          fillOrderIndices = chosenCopy;
+          closedSmallRooms.push(droppedRi.rm.name);
+          var remToAbsorb = dropOverflow;
+          for (var ax = 0; ax < absorbers.length && remToAbsorb > 0; ax++) {
+            var addNow = Math.min(remToAbsorb, absorbers[ax].capAdd);
+            var targetRi = absorbers[ax].ri;
+            var oldSeats = targetRi.maxSeats;
+            targetRi.maxSeats = oldSeats + addNow;
+            targetRi.effectiveCap = targetRi.maxSeats;
+            if (targetRi.maxSeats > (targetRi.rows * targetRi.cols)) {
+              var flexGrid = App.suggestAutoGrid(targetRi.maxSeats);
+              targetRi.rows = flexGrid.rows;
+              targetRi.cols = flexGrid.cols;
+            }
+            activeCap += addNow;
+            totalFlexSeatsUsed += addNow;
+            remToAbsorb -= addNow;
+            autoFlexApplied.push(targetRi.rm.name + ": " + oldSeats + "→" + targetRi.maxSeats + " (+" + addNow + " Flex)");
+          }
+          // Rebalance target cap map if AUTO_BALANCE was active
+          if (distMode === "AUTO_BALANCE") {
+            roomTargetCapMap = {};
+            var newCapSum = 0;
+            fillOrderIndices.forEach(function (fidx) { newCapSum += roomInfos[fidx].maxSeats; });
+            if (newCapSum > totalEligible && fillOrderIndices.length > 1) {
+              var rTD = totalEligible, rC = newCapSum;
+              fillOrderIndices.forEach(function (fidx, pos) {
+                var nr2 = roomInfos[fidx];
+                var tgt2 = (pos === fillOrderIndices.length - 1)
+                  ? rTD
+                  : Math.min(nr2.maxSeats, Math.round(rTD * (nr2.maxSeats / rC)));
+                tgt2 = Math.max(1, Math.min(nr2.maxSeats, tgt2));
+                roomTargetCapMap[fidx] = tgt2;
+                rTD -= tgt2;
+                rC -= nr2.maxSeats;
+              });
+            }
+          }
+        }
       }
     }
 
@@ -1741,8 +1814,101 @@
       activeClasses: rawActiveClasses, poolKeys: activeClasses, subjByCls: meta.subjByCls, statsByCls: statsByCls,
       vocUnlinkedCount: vocUnlinkedCount, vocTradeTotals: vocTradeTotals, hasVocInShift: hasVocInShift,
       activeCap: activeCap, usedRoomsCount: usedRoomsCount, totalConflicts: totalConflicts, singleClassRooms: singleClassRooms,
-      totalEligible: totalEligible, totalSeated: totalSeated, remaining: remaining, roomsOut: roomsOut
+      totalEligible: totalEligible, totalSeated: totalSeated, remaining: remaining, roomsOut: roomsOut,
+      autoFlexApplied: autoFlexApplied, closedSmallRooms: closedSmallRooms, totalFlexSeatsUsed: totalFlexSeatsUsed,
+      autoEngineMode: slotAdv.autoEngineMode || "", groundNotes: []
     };
+  }
+
+  // =========================================================================
+  // [CORE 3A-v5.5: AUTO-SCORING PRIORITY ENGINE (1 FINAL PRACTICAL PLAN)]
+  // Priority: 0 Unseated -> 0 Small (1-5) Rooms -> Min Rooms -> 0 Orphans -> Min Conflicts
+  // =========================================================================
+  function scoreAllocationPlan(alloc, modeKey) {
+    if (!alloc) return 1e15;
+    var usedRooms = alloc.usedRoomsCount || 0;
+    var smallRooms = 0;
+    var orphanSlices = 0;
+    var crowdedSmallRooms = 0;
+
+    alloc.roomsOut.forEach(function (rd) {
+      if (rd.count <= 0) return;
+      if (usedRooms > 1 && rd.count <= 5) smallRooms++;
+      if (rd.maxSeats < 45 && rd.summaryRows && rd.summaryRows.length >= 3) {
+        crowdedSmallRooms += (rd.summaryRows.length - 2);
+      }
+      if (usedRooms > 1 && rd.summaryRows) {
+        rd.summaryRows.forEach(function (sr) {
+          var clsTot = (alloc.statsByCls && alloc.statsByCls[sr.cls]) ? (alloc.statsByCls[sr.cls].active || 0) : 0;
+          if (sr.count >= 1 && sr.count <= 2 && clsTot > 5) orphanSlices++;
+        });
+      }
+    });
+
+    var rem = alloc.remaining || 0;
+    var conf = alloc.totalConflicts || 0;
+    var singleR = alloc.singleClassRooms || 0;
+    var flexU = alloc.totalFlexSeatsUsed || 0;
+
+    if (modeKey === "ZERO_CONFLICT") {
+      return (rem * 100000) + (conf * 8000) + (smallRooms * 25000) + (usedRooms * 400) + (orphanSlices * 150) + (singleR * 80) + (flexU * 8);
+    }
+    if (modeKey === "CLEAN_SPLIT") {
+      return (rem * 100000) + (smallRooms * 50000) + (crowdedSmallRooms * 500) + (orphanSlices * 220) + (usedRooms * 200) + (conf * 60) + (singleR * 40) + (flexU * 15);
+    }
+    // Default AUTO_SMART: Staff-saving + 1-5 room closed + minimum conflicts inside those rooms
+    return (rem * 100000) + (smallRooms * 50000) + (usedRooms * 600) + (orphanSlices * 180) + (crowdedSmallRooms * 90) + (conf * 45) + (singleR * 30) + (flexU * 4);
+  }
+
+  App.allocateShiftSeating = function (dateVal, shiftName, pattern, simOverride) {
+    var preset = (App.state.ui && App.state.ui.rmPresetMode) || "AUTO_SMART";
+    var slotAdv = App.getSlotAdvConfig(dateVal, shiftName);
+    var hasManualSlotAdv = slotAdv && Object.keys(slotAdv).length > 0;
+    var isAutoPreset = (preset === "AUTO_SMART" || preset === "CLEAN_SPLIT" || preset === "ZERO_CONFLICT");
+
+    if (simOverride || hasManualSlotAdv || !isAutoPreset) {
+      return allocateShiftSeatingCore(dateVal, shiftName, pattern, simOverride);
+    }
+
+    var candidates = [
+      { distMode: "BEST_FIT", twoTrack: true, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset },
+      { distMode: "BEST_FIT", twoTrack: false, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset },
+      { distMode: "AUTO_BALANCE", twoTrack: true, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset },
+      { distMode: "SEQUENTIAL_FILL", twoTrack: true, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset }
+    ];
+
+    if (preset === "ZERO_CONFLICT") {
+      candidates.push({ distMode: "BEST_FIT", twoTrack: true, extraRooms: 1, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset });
+      candidates.push({ distMode: "AUTO_BALANCE", twoTrack: true, extraRooms: 1, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset });
+      candidates.push({ distMode: "BEST_FIT", twoTrack: true, extraRooms: 2, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset });
+      candidates.push({ distMode: "BEST_FIT", pattern: "CHECKERBOARD", twoTrack: false, flipRooms: "YES", antiAdjacent: "YES", avoidOrphan: "YES", autoEngineMode: preset });
+    }
+
+    var bestRes = null, bestScore = 1e18;
+    for (var ci = 0; ci < candidates.length; ci++) {
+      var res = allocateShiftSeatingCore(dateVal, shiftName, pattern, candidates[ci]);
+      var sc = scoreAllocationPlan(res, preset);
+      if (sc < bestScore) {
+        bestScore = sc;
+        bestRes = res;
+      }
+    }
+
+    // Add calm practical ground note when a single class is >58% and conflicts are mathematically natural in min-rooms mode
+    if (bestRes && bestRes.totalConflicts > 0 && bestRes.totalEligible > 0) {
+      var maxCls = "", maxCnt = 0;
+      (bestRes.activeClasses || []).forEach(function (cn) {
+        var cAct = (bestRes.statsByCls && bestRes.statsByCls[cn]) ? (bestRes.statsByCls[cn].active || 0) : 0;
+        if (cAct > maxCnt) { maxCnt = cAct; maxCls = cn; }
+      });
+      var pct = Math.round((maxCnt * 100) / bestRes.totalEligible);
+      if (pct >= 58) {
+        bestRes.groundNotes = [
+          "कक्षा " + maxCls + " की संख्या " + pct + "% (" + maxCnt + "/" + bestRes.totalEligible + ") है — कम कमरों में कुछ टकराव गणितीय रूप से स्वाभाविक है। प्रभावित कक्ष में बेंच दूरी बढ़ाएँ या 2 वीक्षक लगाएँ (0 टकराव हेतु ऊपर '🛡️ 3. 100% शून्य टकराव' चुनें)।"
+        ];
+      }
+    }
+    return bestRes;
   };
 
   // =========================================================================

@@ -3,16 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.3 — Emerald Edition)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.5)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
-  <meta name="theme-color" content="#064e3b" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23064e3b'/%3E%3Crect x='10' y='12' width='44' height='40' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='12' width='44' height='11' rx='6' fill='%230d9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial' font-size='18' font-weight='bold' fill='%23064e3b'%3EA4%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23064e3b'/%3E%3Crect x='26' y='34' width='128' height='112' rx='16' fill='%23ffffff'/%3E%3Crect x='26' y='34' width='128' height='32' rx='16' fill='%230d9488'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial' font-size='44' font-weight='bold' fill='%23064e3b'%3EEXAM%3C/text%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#065f46" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23065f46'/%3E%3Crect x='10' y='12' width='44' height='40' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='12' width='44' height='11' rx='6' fill='%230d9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial' font-size='18' font-weight='bold' fill='%23065f46'%3EA4%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23065f46'/%3E%3Crect x='26' y='34' width='128' height='112' rx='16' fill='%23ffffff'/%3E%3Crect x='26' y='34' width='128' height='32' rx='16' fill='%230d9488'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial' font-size='44' font-weight='bold' fill='%23065f46'%3EEXAM%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
   <!-- Optional Online Enhancers (Graceful Offline Fallback — Works 100% offline too) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -24,41 +21,82 @@
 </head>
 <body>
 
-  <!-- GLOBAL HEADER -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-eyebrow no-print">राजस्थान राजकीय विद्यालय • कक्षा 6–12 परीक्षा प्रणाली</div>
-        <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-        <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.3 — Emerald Edition)</p>
-      </div>
-      <div class="header-tools no-print">
-        <span class="status-pill" id="saveBadge">Ready</span>
-        <button class="btn-hdr-warn" type="button" id="btnTopUndo" style="display:none;" title="पिछली स्थिति वापस लाएँ">↩️ Undo</button>
-        <button class="btn-hdr" type="button" id="btnTopSave">💾 Save</button>
-        <button class="btn-hdr" type="button" id="btnTopNewSchool">🆕 नया स्कूल</button>
-        <button class="btn-hdr" type="button" id="btnTopBackupJson">Backup JSON</button>
-        <button class="btn-hdr" type="button" id="btnTopRestoreJson">Restore JSON</button>
-        <button class="btn-hdr-danger" type="button" id="btnTopDemo">Demo डेटा</button>
-        <input type="file" id="topJsonInput" accept=".json,application/json" style="display:none" />
-      </div>
+  <!-- MOBILE TOP HEADER (App-Style on Phone/Tablet) -->
+  <header class="mobile-header no-print">
+    <div style="min-width:0;flex:1;">
+      <h2 id="mobSchoolTitle">स्कूल एग्जाम सिटिंग सिस्टम v5.5</h2>
+      <div style="font-size:11px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">100% ऑफ़लाइन • कक्षा 6–12</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+      <button class="btn-mob-act save-trigger" type="button">💾 सेव</button>
+      <button class="btn-mob-act" type="button" onclick="document.getElementById('btnTopBackupJson').click()">📦 बैकअप</button>
     </div>
   </header>
 
-  <!-- STICKY TOP TABS (7 MODULAR TABS) -->
-  <nav class="nav-wrap no-print">
-    <div class="tabs" id="mainTabBar">
-      <button class="tab-btn active" type="button" data-tab="instructions">1. निर्देश</button>
-      <button class="tab-btn" type="button" data-tab="profile">2. प्रोफाइल</button>
-      <button class="tab-btn" type="button" data-tab="students">3. छात्र व BGT</button>
-      <button class="tab-btn" type="button" data-tab="timetable">4. टाइम-टेबल</button>
-      <button class="tab-btn" type="button" data-tab="rooms">5. कक्ष व ऑटोमेशन</button>
-      <button class="tab-btn" type="button" data-tab="print">6. प्रिंट व रिपोर्ट</button>
-      <button class="tab-btn" type="button" data-tab="duty">7. वीक्षण ड्यूटी</button>
+  <!-- DESKTOP LEFT SIDEBAR (RBSE-Style Clean SaaS App Layout in Emerald/Teal) -->
+  <aside class="sidebar no-print">
+    <div class="sb-brand">
+      <div class="sb-brand-icon">6–12</div>
+      <div>
+        <div class="sb-brand-title">स्कूल सिटिंग सिस्टम</div>
+        <span class="sb-brand-sub">State Edition v5.5</span>
+      </div>
+    </div>
+
+    <nav class="nav-list" id="mainTabBar">
+      <button class="nav-btn tab-btn active" type="button" data-tab="instructions"><span class="ico">🏠</span><span>1. निर्देश व होम</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="profile"><span class="ico">🏫</span><span>2. प्रोफ़ाइल</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="students"><span class="ico">👨‍🎓</span><span>3. छात्र व BGT</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="timetable"><span class="ico">📅</span><span>4. टाइम-टेबल</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="rooms"><span class="ico">🪑</span><span>5. कक्ष व सीटिंग</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="print"><span class="ico">🖨️</span><span>6. प्रिंट सेंटर</span></button>
+      <button class="nav-btn tab-btn" type="button" data-tab="duty"><span class="ico">📋</span><span>7. वीक्षण ड्यूटी</span></button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sb-priv">🔒 100% ऑफ़लाइन (Zero-Server)</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sb-foot" type="button" id="btnTopBackupJson">💾 JSON बैकअप</button>
+        <button class="btn-sb-foot" type="button" id="btnTopRestoreJson">📥 रीस्टोर</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sb-foot" type="button" id="btnTopNewSchool">🆕 नया स्कूल</button>
+        <button class="btn-sb-foot btn-sb-danger" type="button" id="btnTopDemo">Demo</button>
+      </div>
+      <input type="file" id="topJsonInput" accept=".json,application/json" style="display:none" />
+    </div>
+  </aside>
+
+  <!-- MOBILE BOTTOM APP NAVIGATION BAR (Native App-Like Dock on Phone) -->
+  <nav class="bottom-nav no-print" aria-label="Mobile Navigation">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn tab-btn active" type="button" data-tab="instructions" data-goto="instructions"><span class="ico">🏠</span><span>होम</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="profile" data-goto="profile"><span class="ico">🏫</span><span>प्रोफ़ाइल</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="students" data-goto="students"><span class="ico">👨‍🎓</span><span>छात्र</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="timetable" data-goto="timetable"><span class="ico">📅</span><span>समय</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="rooms" data-goto="rooms"><span class="ico">🪑</span><span>कक्ष</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="print" data-goto="print"><span class="ico">🖨️</span><span>प्रिंट</span></button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="duty" data-goto="duty"><span class="ico">📋</span><span>ड्यूटी</span></button>
     </div>
   </nav>
 
+  <!-- MAIN WORKSPACE -->
   <main class="container">
+
+    <!-- CLEAN WORKSPACE TOP BAR (School Name + Live Save Status + Undo) -->
+    <header class="app-header workspace-topbar no-print">
+      <div class="header-inner">
+        <div class="brand">
+          <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
+          <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.5)</p>
+        </div>
+        <div class="header-tools">
+          <span class="status-pill" id="saveBadge">Ready</span>
+          <button class="btn-hdr-warn" type="button" id="btnTopUndo" style="display:none;" title="पिछली स्थिति वापस लाएँ">↩️ Undo</button>
+          <button class="btn-hdr" type="button" id="btnTopSave">💾 Save</button>
+        </div>
+      </div>
+    </header>
 
     <!-- ===================================================== -->
     <!-- TAB 1: INSTRUCTIONS, MODE SWITCH & SYSTEM HEALTH -->
@@ -66,7 +104,7 @@
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
         <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.3)</h2>
+          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.5)</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
@@ -541,10 +579,9 @@
             <div>
               <label for="rmPresetMode" style="font-size:13.5px;color:var(--navy);">1️⃣ बैठक व्यवस्था का तरीका चुनें (Quick Setup)</label>
               <select id="rmPresetMode">
-                <option value="STANDARD_MIN">⭐ मानक स्कूल व्यवस्था — कम कमरे, 0 टकराव (Recommended)</option>
-                <option value="TWO_TRACK_ZERO">🧠 स्मार्ट 2-ट्रैक सम–विषम — ऑटो 0-टकराव इंजन (Advanced)</option>
-                <option value="EQUAL_BALANCE">⚖️ बराबर बंटवारा — सभी कमरों में समान छात्र (Equal Balance)</option>
-                <option value="SEQUENTIAL">📋 साधारण क्रम — कमरा 1 से लगातार भराव (Room 1 to Last)</option>
+                <option value="AUTO_SMART">⭐ 1. कम कमरे व स्टाफ़ बचाएँ — ऑटो-स्मार्ट फाइनल प्लान (Recommended)</option>
+                <option value="CLEAN_SPLIT">⚖️ 2. साफ़ बंटवारा — प्रति कक्ष कम कक्षाएँ व समान भार (Clean Split)</option>
+                <option value="ZERO_CONFLICT">🛡️ 3. 100% शून्य टकराव — नकल-मुक्त (ज़रूरत पर +1 कक्ष)</option>
                 <option value="CUSTOM">⚙️ अपनी मर्ज़ी की सेटिंग (Custom / Advanced)</option>
               </select>
             </div>

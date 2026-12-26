@@ -40,7 +40,7 @@
     if ($("iframePrintNotice")) $("iframePrintNotice").style.display = inIframe ? "block" : "none";
     if ($("healthCheckBox")) {
       $("healthCheckBox").innerHTML =
-        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v5.2): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
+        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v5.5): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
         "Save स्टोरेज: <strong>" + (storageOk ? "सक्रिय" : "सीमित") + "</strong> | " +
         "Print इंजन: <strong>14 A4 प्रपत्र + लाइव प्रीव्यू Ready" + (inIframe ? " (Iframe Popup)" : "") + "</strong> | " +
         "Hybrid रीडर: PDF " + (pdfReady ? "✅" : "⏳") + " • Excel " + (xlsxReady ? "✅" : "⏳");
@@ -54,7 +54,7 @@
   function renderHeaderAndDash() {
     var p = App.state.profile;
     $("hdrSchool").textContent = p.schoolHi || p.schoolEn || "नया विद्यालय (प्रोफ़ाइल / BGT भरें)";
-    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v5.2)";
+    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v5.5)";
 
     var built = App.buildActiveStudentPools();
     var totActive = 0, totNso = 0;
@@ -310,10 +310,13 @@
   }
 
   var PRESET_EXPLAINS = {
-    TWO_TRACK_ZERO: "🧠 स्मार्ट 2-ट्रैक सम–विषम: कम से कम कमरों में कक्षाओं को 2 बराबर ट्रैक (विषम व सम कॉलम) में बाँटकर अपने-आप 0-टकराव सीटिंग बनाता है।",
-    STANDARD_MIN: "💡 मानक व्यवस्था: बड़े हॉल पहले भरेंगे, न्यूनतम कमरे खुलेंगे, बगल में अलग कक्षा (A | B | A) बैठेगी और 1–2 अकेले छात्र अगले कक्ष में शिफ़्ट होंगे।",
-    EQUAL_BALANCE: "⚖️ बराबर बंटवारा: ज़रूरी कमरों में छात्रों को समान अनुपात में बाँटा जाएगा और अगल-बगल अलग कक्षा (A | B | A) रहेगी।",
-    SEQUENTIAL: "📋 साधारण क्रम: कक्ष 1 से आखिरी कक्ष तक क्रमवार पूरा भराव होगा (अगल-बगल अलग कक्षा व Flip चालू)।",
+    AUTO_SMART: "⭐ ऑटो-स्मार्ट फाइनल प्लान: कम से कम कमरे खुलेंगे, 1–5 बच्चों के लिए नया कमरा 100% बंद (Auto-Flex से समायोजन) रहेगा और उन्हीं कमरों में न्यूनतम/0 टकराव स्वतः लॉक होगा।",
+    CLEAN_SPLIT: "⚖️ साफ़ बंटवारा: एक छोटे कमरे में 3–4 कक्षाओं की खिचड़ी नहीं बनेगी, बच्चों का बराबर बंटवारा होगा और 1–5 बच्चों के लिए अतिरिक्त कमरा बंद रहेगा।",
+    ZERO_CONFLICT: "🛡️ 100% शून्य टकराव: अगल-बगल टकराव शून्य करने को सर्वोच्च प्राथमिकता दी जाएगी — बड़ी कक्षा (>60%) होने पर स्वतः 1 अतिरिक्त कक्ष खुल जाएगा।",
+    TWO_TRACK_ZERO: "⭐ ऑटो-स्मार्ट फाइनल प्लान (2-ट्रैक सम–विषम सहित)।",
+    STANDARD_MIN: "⭐ ऑटो-स्मार्ट फाइनल प्लान (कम कमरे व स्टाफ़ बचत)।",
+    EQUAL_BALANCE: "⚖️ साफ़ बंटवारा (सभी कमरों में समान अनुपात)।",
+    SEQUENTIAL: "📋 साधारण क्रम (कक्ष 1 से क्रमवार भराव)।",
     CUSTOM: "⚙️ कस्टम मोड: नीचे 'बारीक सेटिंग्स बदलें' खोलकर आप हर नियम अपनी मर्ज़ी से तय कर सकते हैं।"
   };
 
@@ -927,7 +930,10 @@
   }
 
   function renderRoomsTab() {
-    var preset = App.state.ui.rmPresetMode || "STANDARD_MIN";
+    var preset = App.state.ui.rmPresetMode || "AUTO_SMART";
+    if (preset === "STANDARD_MIN" || preset === "TWO_TRACK_ZERO") preset = "AUTO_SMART";
+    else if (preset === "EQUAL_BALANCE") preset = "CLEAN_SPLIT";
+    else if (preset === "SEQUENTIAL") preset = "CUSTOM";
     if ($("rmPresetMode")) $("rmPresetMode").value = preset;
     if ($("rmPresetExplain")) $("rmPresetExplain").textContent = PRESET_EXPLAINS[preset] || PRESET_EXPLAINS.CUSTOM;
 
@@ -1076,6 +1082,12 @@
     var warnHtml = warnList.length
       ? ("<div class='warn-box' style='margin-top:6px;margin-bottom:10px;'><strong>⚠️ टाइम-टेबल सुरक्षा सूचना:</strong><br/>" + warnList.map(esc).join("<br/>") + "</div>")
       : "";
+    var flexHtml = (cur.autoFlexApplied && cur.autoFlexApplied.length)
+      ? ("<div class='autoflex-pill'>✨ <strong>Auto-Flex सक्रिय (1–5 छात्र हेतु अतिरिक्त कक्ष " + esc((cur.closedSmallRooms || []).join(", ")) + " बंद):</strong> " + cur.autoFlexApplied.map(esc).join(" • ") + "</div>")
+      : "";
+    var groundHtml = (cur.groundNotes && cur.groundNotes.length)
+      ? ("<div class='ground-note-box'>" + cur.groundNotes.map(esc).join("<br/>") + "</div>")
+      : "";
 
     var confSuggestion = hasConf
       ? (" • ⚠️ <strong>" + cur.totalConflicts + " क्षैतिज टकराव</strong> (नीचे लाल घेरे देखें" + (cur.usedRoomsCount < App.state.rooms.length ? " — 1 कमरा बढ़ाकर कम करें" : "") + ")")
@@ -1092,7 +1104,7 @@
           "<strong>प्रथम पारी:</strong> " + s1.totalSeated + "/" + s1.totalEligible + " (" + s1.usedRoomsCount + " कक्ष, " + s1.totalConflicts + " टकराव) &nbsp;|&nbsp; " +
           "<strong>द्वितीय पारी:</strong> " + s2.totalSeated + "/" + s2.totalEligible + " (" + s2.usedRoomsCount + " कक्ष, " + s2.totalConflicts + " टकराव)" +
         "</div>" +
-      "</div>" + warnHtml;
+      "</div>" + flexHtml + groundHtml + warnHtml;
 
     renderSmartSolverBox("rm", "rmSmartSolverBox", dVal, activeShift, pat, cur);
     renderLiveSeatMap("rmLiveSeatMapContainer", cur);
@@ -2390,7 +2402,7 @@
 
   function shareOnWhatsapp() {
     var link = (window.location && /^https?:/i.test(window.location.href)) ? window.location.href : "";
-    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v5.2)*\n" +
+    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v5.5)*\n" +
       "✅ शाला दर्पण BGT.pdf, Roll List व Format 7A का सीधा सपोर्ट\n" +
       "✅ लाइव कक्ष प्रीव्यू (0 टकराव जाँच), पारी-वार Auto/Manual Room Skip व 1 A4 पर दोनों पारियों का कक्ष चार्ट\n" +
       "✅ मार्केट साइज/A4 अंक सूची, SR नं. सहित कक्ष उपस्थिति पत्रक, ब्लैंक आउट-पास रजिस्टर व 1–9 कैडर वीक्षण ड्यूटी आदेश\n" +
