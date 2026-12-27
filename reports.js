@@ -2525,8 +2525,7 @@
       });
       lines.push("");
     });
-    copyTextToClipboard(lines.join("
-"), "📲 सीटिंग सारांश कॉपी हो गया — अब WhatsApp ग्रुप में पेस्ट करें!");
+    copyTextToClipboard(lines.join("\n"), "📲 सीटिंग सारांश कॉपी हो गया — अब WhatsApp ग्रुप में पेस्ट करें!");
   }
 
   function copyWhatsappDutySummary() {
@@ -2542,8 +2541,7 @@
     if (duty.relievers.length) {
       lines.push("", "*रिलीवर:* " + duty.relievers.map(function (x) { return x.name; }).join(", "));
     }
-    copyTextToClipboard(lines.join("
-"), "📲 वीक्षण ड्यूटी आदेश कॉपी हो गया — WhatsApp ग्रुप में पेस्ट करें!");
+    copyTextToClipboard(lines.join("\n"), "📲 वीक्षण ड्यूटी आदेश कॉपी हो गया — अब WhatsApp ग्रुप में पेस्ट करें!");
   }
 
   function renderPrintOutput() {
