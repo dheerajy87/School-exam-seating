@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v5.5)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v6.0)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -24,7 +24,7 @@
   <!-- MOBILE TOP HEADER (App-Style on Phone/Tablet) -->
   <header class="mobile-header no-print">
     <div style="min-width:0;flex:1;">
-      <h2 id="mobSchoolTitle">स्कूल एग्जाम सिटिंग सिस्टम v5.5</h2>
+      <h2 id="mobSchoolTitle">स्कूल एग्जाम सिटिंग सिस्टम v6.0</h2>
       <div style="font-size:11px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">100% ऑफ़लाइन • कक्षा 6–12</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
@@ -39,7 +39,7 @@
       <div class="sb-brand-icon">6–12</div>
       <div>
         <div class="sb-brand-title">स्कूल सिटिंग सिस्टम</div>
-        <span class="sb-brand-sub">State Edition v5.5</span>
+        <span class="sb-brand-sub">State Edition v6.0</span>
       </div>
     </div>
 
@@ -88,7 +88,7 @@
       <div class="header-inner">
         <div class="brand">
           <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-          <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v5.5)</p>
+          <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v6.0)</p>
         </div>
         <div class="header-tools">
           <span class="status-pill" id="saveBadge">Ready</span>
@@ -104,7 +104,7 @@
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
         <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v5.5)</h2>
+          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v6.0)</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
             <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
@@ -114,6 +114,23 @@
 
         <div class="grid-4" id="dashOverviewStats" style="margin-bottom:12px;"></div>
         <div id="healthCheckBox" class="ok-box">सिस्टम जाँच चल रही है...</div>
+
+        <!-- v6.0 1-SECOND STUDENT / ROLL FINDER (MOBILE HELPDESK) -->
+        <div class="v6-finder-box no-print">
+          <div style="font-weight:800;color:var(--navy);margin-bottom:6px;font-size:13.5px;">🔎 1-सेकंड छात्र / रोल नंबर खोजक (परीक्षा की सुबह मोबाइल हेल्पडेस्क)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="dashRollDate" style="max-width:170px;" title="दिनांक चुनें"></select>
+            <input type="text" id="dashRollSearch" placeholder="रोल नं. (जैसे 1045) या छात्र का नाम लिखें..." style="flex:1;min-width:190px;" />
+          </div>
+          <div id="dashRollResults" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- v6.0 ALL-DATES EXAM X-RAY DASHBOARD -->
+        <details id="allDatesHealthDetails" class="tab-help-box no-print" style="margin-top:0;margin-bottom:12px;" open>
+          <summary>📊 पूरी परीक्षा का 1-स्क्रीन एक्स-रे (सभी तारीख़ें, पारियाँ, कक्ष व टकराव एक नज़र में)</summary>
+          <div id="allDatesHealthBox" style="margin-top:8px;"></div>
+        </details>
+
 
         <div class="warn-box">
           <strong>📌 कक्षा 6 से 12 नियम (महत्वपूर्ण):</strong> यह परीक्षा व्यवस्था प्रणाली विशेष रूप से <strong>कक्षा 6 से 12</strong> की परीक्षाओं के लिए बनाई गई है। शाला दर्पण की <code>BGT.pdf</code> या छात्र सूची अपलोड करते समय <strong>कक्षा 1 से 5 के छात्र स्वतः छोड़ दिए जाते हैं</strong> (ताकि प्राथमिक कक्षाओं की गिनती से सीटिंग में भ्रम न हो)।
@@ -425,7 +442,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>कक्षा</th><th>सेक्शन</th><th>रोल नं.</th><th>नाम</th><th>पिता का नाम</th><th>लिंग</th><th>NSO स्थिति</th></tr>
+                <tr><th>कक्षा</th><th>सेक्शन</th><th>रोल नं.</th><th>नाम</th><th>पिता का नाम</th><th>लिंग</th><th>NSO</th><th>♿ भूतल</th></tr>
               </thead>
               <tbody id="rosterTableBody"></tbody>
             </table>
@@ -468,10 +485,15 @@
         </div>
 
         <div id="ttUploadPanel" class="upload-zone">
+          <div class="bar" style="margin-bottom:10px;">
+            <button type="button" class="btn-hero" id="btnTtTriggerUpload" style="flex:1;min-width:210px;">📤 टाइम-टेबल फ़ाइल चुनें (CSV / Excel / PDF / फ़ोटो)</button>
+            <button type="button" class="btn-ok" id="btnTtCameraPhoto" style="min-height:44px;">📷 कैमरे से फ़ोटो खींचें</button>
+          </div>
+          <input type="file" id="ttCameraInput" accept="image/*" capture="environment" style="display:none;" />
           <div class="grid-3">
             <div>
-              <label>टाइम-टेबल फ़ाइल चुनें (.csv, .xlsx, .xls, .txt, .html, .pdf, .jpg, .png)</label>
-              <input type="file" id="ttFileInput" accept=".csv,.tsv,.txt,.xls,.xlsx,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp" />
+              <label>सीधा फ़ाइल चयन बॉक्स (वैकल्पिक)</label>
+              <input type="file" id="ttFileInput" />
             </div>
             <div>
               <label>यह फ़ाइल किस वर्ग की है?</label>
@@ -492,6 +514,18 @@
           <div class="hint">सुझाव: टूटे हिंदी फ़ॉन्ट वाली विभागीय PDF की जगह ऊपर <strong>⬇️ खाली CSV टेम्पलेट डाउनलोड</strong> करके Excel में भरकर अपलोड करें — 100% सटीक लोड होगा।</div>
           <div id="ttUploadStatus" class="hint" style="font-weight:700;color:var(--navy);"></div>
           <div id="ttPreviewPane" class="preview-pane" style="display:none;"></div>
+
+          <div class="v6-ai-paste-box">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <strong style="font-size:13px;color:var(--navy);">⚡ फ़ोटो से 10 सेकंड में टाइम-टेबल (AI प्रॉम्प्ट कॉपी → पेस्ट)</strong>
+              <button type="button" class="btn-sec btn-mini" id="btnCopyTtAiPrompt">📋 AI प्रॉम्प्ट कॉपी करें</button>
+            </div>
+            <div class="hint" style="margin-top:0;margin-bottom:6px;">टाइम-टेबल की फ़ोटो किसी भी मुफ़्त AI (Gemini/ChatGPT) में डालें, ऊपर का प्रॉम्प्ट भेजें और मिला हुआ टेक्स्ट नीचे पेस्ट करें:</div>
+            <textarea id="ttAiPasteBox" rows="3" placeholder="यहाँ AI से मिला CSV / टेक्स्ट पेस्ट करें (दिनांक,पारी,समय,कक्षा 6,कक्षा 7...)"></textarea>
+            <div class="bar" style="margin-top:6px;margin-bottom:0;">
+              <button type="button" class="btn-ok btn-mini" id="btnApplyTtAiPaste">✅ पेस्ट किया टाइम-टेबल लागू करें</button>
+            </div>
+          </div>
         </div>
 
         <div id="ttManualPanel" class="upload-zone" style="display:none;">
@@ -573,22 +607,15 @@
           </div>
         </div>
 
-        <!-- 1. SINGLE MAIN QUICK-SETUP DROPDOWN -->
-        <div class="quick-preset-box">
-          <div class="grid-2" style="align-items:end;">
-            <div>
-              <label for="rmPresetMode" style="font-size:13.5px;color:var(--navy);">1️⃣ बैठक व्यवस्था का तरीका चुनें (Quick Setup)</label>
-              <select id="rmPresetMode">
-                <option value="AUTO_SMART">⭐ 1. कम कमरे व स्टाफ़ बचाएँ — ऑटो-स्मार्ट फाइनल प्लान (Recommended)</option>
-                <option value="CLEAN_SPLIT">⚖️ 2. साफ़ बंटवारा — प्रति कक्ष कम कक्षाएँ व समान भार (Clean Split)</option>
-                <option value="ZERO_CONFLICT">🛡️ 3. 100% शून्य टकराव — नकल-मुक्त (ज़रूरत पर +1 कक्ष)</option>
-                <option value="CUSTOM">⚙️ अपनी मर्ज़ी की सेटिंग (Custom / Advanced)</option>
-              </select>
-            </div>
-            <div id="rmPresetExplain" class="preset-explain-pill">
-              💡 बड़े हॉल व न्यूनतम कक्ष स्वतः चुने जाएँगे, बगल में अलग कक्षा (A | B | A) बैठेगी और 1–2 अकेले छात्र अगले कक्ष में शिफ़्ट होंगे।
-            </div>
-          </div>
+        <!-- 1. v6.0 AUTO-BEST ZERO-TOUCH STATUS STRIP -->
+        <div id="rmAutoBestBanner" class="autobest-banner">
+          🤖 <strong>ऑटो-बेस्ट इंजन सक्रिय:</strong> टाइम-टेबल व छात्र संख्या के अनुसार सबसे व्यावहारिक सीटिंग (ज़्यादा संख्या पहले + 1–5 बच्चों पर कमरा बंद + न्यूनतम टकराव) स्वतः लागू है।
+        </div>
+        <div id="rmAnnualTimeWrap" class="annual-opt-strip" style="display:none;">
+          <label style="margin:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--navy);font-size:13px;">
+            <input type="checkbox" id="rmAnnualSameTime" checked style="width:auto;min-height:auto;" />
+            <span><strong>📅 वार्षिक परीक्षा स्मार्ट नियम:</strong> समान समय (Time Slot) वाली कक्षाओं को एक साथ अलग कमरों में बैठाएँ (वैकल्पिक)</span>
+          </label>
         </div>
 
         <!-- 2. DATE + SHIFT SWITCH + AUTO/MANUAL SKIP BAR -->
@@ -643,8 +670,8 @@
           </div>
         </div>
 
-        <div class="table-wrap">
-          <table>
+        <div class="table-wrap room-cards-wrap">
+          <table class="room-setup-table">
             <thead>
               <tr>
                 <th style="width:58px;text-align:center;" title="कक्ष प्राथमिकता क्रम (पहले कौन-सा कमरा भरे)">क्रम</th>
@@ -667,14 +694,29 @@
         <details id="rmAdvancedDetails" class="adv-details no-print" style="margin-top:12px;">
           <summary>⚙️ बारीक सेटिंग्स बदलें (Advanced Settings — सामान्यतः बदलने की ज़रूरत नहीं)</summary>
           <div style="margin-top:10px;">
+            <div class="grid-2" style="margin-bottom:10px;align-items:end;">
+              <div>
+                <label for="rmPresetMode">ऑटो इंजन प्राथमिकता (Auto-Best Mode)</label>
+                <select id="rmPresetMode">
+                  <option value="AUTO_SMART">⭐ 1. ऑटो-बेस्ट — कम कमरे व स्टाफ़ बचाएँ (Recommended)</option>
+                  <option value="CLEAN_SPLIT">⚖️ 2. साफ़ बंटवारा — प्रति कक्ष कम कक्षाएँ व समान भार</option>
+                  <option value="ZERO_CONFLICT">🛡️ 3. 100% शून्य टकराव — नकल-मुक्त (ज़रूरत पर +1 कक्ष)</option>
+                  <option value="CUSTOM">⚙️ अपनी मर्ज़ी की सेटिंग (Custom)</option>
+                </select>
+              </div>
+              <div id="rmPresetExplain" class="preset-explain-pill"></div>
+            </div>
             <div class="grid-3" style="margin-bottom:10px;">
               <div>
-                <label>सीटिंग पैटर्न (Line Pattern)</label>
+                <label style="display:flex;justify-content:space-between;align-items:center;">
+                  <span>सीटिंग पैटर्न (बैठने का तरीका)</span>
+                  <button type="button" class="btn-sec btn-mini" id="btnRmPatternVisual" style="min-height:24px;padding:2px 7px;">👁️ चित्र देखें</button>
+                </label>
                 <select id="rmDefaultPattern">
-                  <option value="VERTICAL_CONT">1. लाइन-वार A|B|A + लगातार भराव (Recommended)</option>
-                  <option value="VERTICAL_ALT">2. सख़्त 1 लाइन = 1 कक्षा (Strict Vertical)</option>
-                  <option value="CHECKERBOARD">3. शतरंज क्रम (Alternate Seat Mixing)</option>
-                  <option value="SEQUENTIAL">4. सीधा क्रमिक भराव (Sequential Block)</option>
+                  <option value="VERTICAL_CONT">1. लाइन-वार अलग कक्षा + पूरा भराव (A | B | A — सबसे उपयुक्त)</option>
+                  <option value="VERTICAL_ALT">2. 1 लाइन = 1 ही कक्षा (बची सीट खाली रहेगी)</option>
+                  <option value="CHECKERBOARD">3. शतरंज क्रम — हर बगल और आगे-पीछे अलग</option>
+                  <option value="SEQUENTIAL">4. सीधा क्रम — पहले एक कक्षा पूरी, फिर दूसरी</option>
                 </select>
               </div>
               <div>
@@ -748,6 +790,7 @@
             <h2>6. प्रिंट एवं आउटपुट सेंटर (सरल मेनू — A4 प्रिंट रेडी)</h2>
             <div class="bar" style="margin:0;">
               <button class="btn-sec" type="button" id="btnPrToggleSeatMap">🗺️ कक्ष प्रीव्यू</button>
+              <button class="btn-whatsapp" type="button" id="btnPrCopyWa">📲 WhatsApp कॉपी</button>
               <button class="btn-ok save-trigger" type="button">💾 Save</button>
               <button class="btn-hero" type="button" id="btnDoPrint">🖨️ Print / Save PDF (A4)</button>
               <button class="btn-warn" type="button" id="btnOpenPrintWindow">🪟 Open Print Tab</button>
@@ -777,12 +820,15 @@
               </select>
             </div>
             <div>
-              <label>सीटिंग पैटर्न</label>
+              <label style="display:flex;justify-content:space-between;align-items:center;">
+                <span>सीटिंग पैटर्न</span>
+                <button type="button" class="btn-sec btn-mini" id="btnPrPatternVisual" style="min-height:24px;padding:2px 7px;">👁️ चित्र देखें</button>
+              </label>
               <select id="prPattern">
-                <option value="VERTICAL_CONT">Vertical Alt + Seamless Continue</option>
-                <option value="VERTICAL_ALT">Strict Vertical 1 Class / Col</option>
-                <option value="CHECKERBOARD">Alternate Seat Mixing</option>
-                <option value="SEQUENTIAL">Sequential Block Fill</option>
+                <option value="VERTICAL_CONT">1. लाइन-वार अलग कक्षा + पूरा भराव (A | B | A)</option>
+                <option value="VERTICAL_ALT">2. 1 लाइन = 1 ही कक्षा (बची सीट खाली रहेगी)</option>
+                <option value="CHECKERBOARD">3. शतरंज क्रम — हर बगल और आगे-पीछे अलग</option>
+                <option value="SEQUENTIAL">4. सीधा क्रम — पहले एक कक्षा पूरी, फिर दूसरी</option>
               </select>
             </div>
           </div>
@@ -798,6 +844,8 @@
                   <option value="STATE_REPORT">4. उपस्थिति रिपोर्ट — पंजीकृत / उपस्थित / अनुपस्थित (PEEO)</option>
                   <option value="AWARD_LIST">5. परीक्षा परिणाम अङ्क सूची (Award List — मार्केट साइज / A4)</option>
                   <option value="ROOM_ATTENDANCE">6. कक्ष-वार उपस्थिति एवं हस्ताक्षर पत्रक (SR, नाम, पिता, विषय)</option>
+                  <option value="COMPACT_ALL_ROOMS">7. कॉम्पैक्ट ऑल-रूम्स सीटिंग शीट (1–2 पेज, सभी रोल नं. सहित)</option>
+                  <option value="DESK_STICKERS">8. 🏷️ डेस्क रोल-नंबर स्टिकर (ST-24 / ST-16 / ST-12 / फुल A4)</option>
                 </optgroup>
                 <optgroup label="📦 अन्य प्रपत्र (ज़रूरत होने पर — Others)">
                   <option value="OUTPASS_LOG">7. बाहर आवागमन / पानी-शौचालय रजिस्टर (Blank Out-Pass)</option>
@@ -901,6 +949,64 @@
             </label>
           </div>
 
+          <!-- COMPACT ALL-ROOMS SHEET CONTROLS (v6.0) -->
+          <div id="compactAllControls" class="info-box" style="display:none;align-items:center;gap:12px;margin-top:4px;">
+            <div style="font-weight:800;color:var(--navy);">🗺️ कॉम्पैक्ट ऑल-रूम्स शीट (A4 Landscape — 1 से 2 पेज):</div>
+            <div style="min-width:250px;">
+              <select id="prCompactGrid">
+                <option value="2x2">2 × 2 ग्रिड (प्रति A4 पेज 4 कक्ष — बड़े व साफ़ रोल नं.)</option>
+                <option value="3x2">3 × 2 ग्रिड (प्रति A4 पेज 6 कक्ष — सबसे कम पन्ने)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- DESK ROLL-NUMBER STICKERS CONTROLS (v6.0) -->
+          <div id="deskStickerControls" class="info-box" style="display:none;flex-direction:column;gap:8px;margin-top:4px;">
+            <div style="font-weight:800;color:var(--navy);">🏷️ डेस्क रोल-नंबर स्टिकर सेटअप (चॉक का विकल्प — सीधा प्रिंट व चिपकाएँ)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(165px, 1fr));gap:8px;width:100%;">
+              <div>
+                <label for="stPreset">स्टिकर शीट साइज़ (बाज़ार मानक)</label>
+                <select id="stPreset">
+                  <option value="ST24">ST-24 (3×8 = 24 प्रति पेज — स्कूल परीक्षा)</option>
+                  <option value="ST16">ST-16 (2×8 = 16 प्रति पेज — बड़ा/बोर्ड रोल)</option>
+                  <option value="ST12">ST-12 (2×6 = 12 प्रति पेज — सबसे बड़ा)</option>
+                  <option value="A4_CUT_24">फुल A4 स्टिकर / सादा पेज (24 ✂️ कटिंग लाइन)</option>
+                  <option value="CUSTOM">कस्टम (नीचे पंक्ति × कॉलम लिखें)</option>
+                </select>
+              </div>
+              <div>
+                <label for="stShiftMode">पारी प्रिंट मोड</label>
+                <select id="stShiftMode">
+                  <option value="BOTH">दोनों पारी 1 ही स्टिकर पर (☀️ प्रथम + 🌤️ द्वितीय)</option>
+                  <option value="SINGLE">सिंगल पारी (1 विशाल मोटा रोल नं. — बोर्ड हेतु)</option>
+                </select>
+              </div>
+              <div>
+                <label for="stColorOn">रंगीन कक्षा पट्टी (कलर प्रिंटर हेतु)</label>
+                <select id="stColorOn">
+                  <option value="YES">हाँ (कक्षा के अनुसार हल्का रंगीन बॉर्डर)</option>
+                  <option value="NO">नहीं (शुद्ध ब्लैक-एंड-व्हाइट)</option>
+                </select>
+              </div>
+              <div>
+                <label for="stMarginTop">ऊपर मार्जिन एडजस्ट (mm)</label>
+                <input type="number" id="stMarginTop" min="-5" max="15" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="stMarginLeft">बायाँ मार्जिन एडजस्ट (mm)</label>
+                <input type="number" id="stMarginLeft" min="-5" max="15" step="0.5" value="0" />
+              </div>
+              <div id="stCustomBox" style="display:none;">
+                <label>कस्टम (पंक्ति × कॉलम)</label>
+                <div style="display:flex;gap:4px;">
+                  <input type="number" id="stCustomRows" min="2" max="14" value="8" placeholder="Rows" />
+                  <input type="number" id="stCustomCols" min="1" max="5" value="3" placeholder="Cols" />
+                </div>
+              </div>
+            </div>
+            <div class="hint" style="margin:0;">💡 टिप: प्री-कट स्टिकर शीट पर प्रिंट से पहले 1 सादे A4 कागज़ पर टेस्ट प्रिंट निकालकर रोशनी में मिलान कर लें।</div>
+          </div>
+
           <!-- OUT-PASS / MOVEMENT REGISTER CONTROLS -->
           <div id="outPassControls" class="info-box" style="display:none;align-items:center;gap:12px;margin-top:4px;">
             <div style="font-weight:800;color:var(--navy);">🚶 बाहर आवागमन / पानी-शौचालय रजिस्टर (Out-Pass):</div>
@@ -950,6 +1056,7 @@
           <h2>7. स्टाफ़ मास्टर (आधिकारिक कैडर क्रम) एवं 3-स्तरीय वीक्षण ड्यूटी आदेश</h2>
           <div class="bar" style="margin:0;">
             <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
+            <button class="btn-whatsapp" type="button" id="btnDutyCopyWa">📲 WhatsApp ड्यूटी कॉपी</button>
             <button class="btn-hero" type="button" id="btnPrintDutyOrder">🖨️ वीक्षण ड्यूटी आदेश प्रिंट करें →</button>
           </div>
         </div>
@@ -1063,6 +1170,17 @@
     </div>
   </div>
 
-  <div class="toast" id="toastBox"></div>
+    <!-- v6.0 VISUAL SEATING PATTERN PICKER MODAL (100% OFFLINE, 1-TAP SELECT) -->
+  <div id="patternVisualModal" class="seat-modal-backdrop no-print" style="display:none;" role="dialog" aria-modal="true">
+    <div class="seat-modal-box" style="width:min(760px, 96vw);">
+      <div class="seat-modal-head">
+        <div class="seat-modal-title">👁️ सीटिंग पैटर्न कैसा दिखेगा? (किसी भी चित्र पर टैप कर चुनें)</div>
+        <button type="button" class="btn-del btn-mini" id="btnClosePatternVisual">बंद करें ×</button>
+      </div>
+      <div class="seat-modal-body" id="patternVisualBody"></div>
+    </div>
+  </div>
+
+<div class="toast" id="toastBox"></div>
 </body>
 </html>

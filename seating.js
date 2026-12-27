@@ -375,6 +375,16 @@
       flipRooms: "YES",
       antiAdjacent: "YES",
       rmPresetMode: "AUTO_SMART",
+      annualSameTimeGroup: true,
+      slotSwapsBySlot: {},
+      prCompactGrid: "2x2",
+      stPreset: "ST24",
+      stShiftMode: "BOTH",
+      stColorOn: "YES",
+      stMarginTop: 0,
+      stMarginLeft: 0,
+      stCustomRows: 8,
+      stCustomCols: 3,
       rmCheckShift: "प्रथम पारी",
       rmDistMode: "BEST_FIT",
       rmVocMode: "NORMAL_TAG",
@@ -441,6 +451,7 @@
     blank.ui.rmSkipModeBySlot = {};
     blank.ui.roomConfigBySlot = {};
     blank.ui.slotAdvBySlot = {};
+    blank.ui.slotSwapsBySlot = {};
     blank.ui.prDateLabel = "";
     return blank;
   };
@@ -462,7 +473,7 @@
       return Object.assign({ cls: "6", sec: "A", boys: 0, girls: 0, bgtTotal: null, start: 0, end: 0, nso: "", exactRolls: null }, c);
     }) : base.classes;
     var mergedRooms = Array.isArray(src.rooms) && src.rooms.length ? src.rooms.map(function (r) {
-      return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO" }, r);
+      return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO", benchType: "SINGLE", floor: "GROUND" }, r);
     }) : base.rooms;
     var mergedStaff = Array.isArray(src.staff) ? src.staff.map(function (st) {
       var obj = Object.assign({ name: "", post: "", subject: "—", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false }, st);
@@ -479,6 +490,8 @@
     if (!mergedUi.rmSkipModeBySlot || typeof mergedUi.rmSkipModeBySlot !== "object") mergedUi.rmSkipModeBySlot = {};
     if (!mergedUi.roomConfigBySlot || typeof mergedUi.roomConfigBySlot !== "object") mergedUi.roomConfigBySlot = {};
     if (!mergedUi.slotAdvBySlot || typeof mergedUi.slotAdvBySlot !== "object") mergedUi.slotAdvBySlot = {};
+    if (!mergedUi.slotSwapsBySlot || typeof mergedUi.slotSwapsBySlot !== "object") mergedUi.slotSwapsBySlot = {};
+    if (typeof mergedUi.annualSameTimeGroup !== "boolean") mergedUi.annualSameTimeGroup = true;
     if (!mergedUi.attendancePresent || typeof mergedUi.attendancePresent !== "object") mergedUi.attendancePresent = {};
     if (!mergedUi.rmCheckShift) mergedUi.rmCheckShift = "प्रथम पारी";
     if (!mergedUi.rmPresetMode) mergedUi.rmPresetMode = "AUTO_SMART";
@@ -735,6 +748,7 @@
       skip: App.isRoomSkippedForSlot(dateVal, shiftName, rName),
       mode: (ov && ov.mode) ? ov.mode : ((rm && rm.mode) || "AUTO"),
       pair: (ov && typeof ov.pair === "string") ? ov.pair : ((rm && rm.pair) || ""),
+      pairCounts: (ov && ov.pairCounts && typeof ov.pairCounts === "object") ? Object.assign({}, ov.pairCounts) : {},
       colClasses: (ov && Array.isArray(ov.colClasses)) ? ov.colClasses.slice() : ((rm && Array.isArray(rm.colClasses)) ? rm.colClasses.slice() : [])
     };
   };
@@ -782,6 +796,9 @@
     if (App.state.ui.slotAdvBySlot && App.state.ui.slotAdvBySlot[sKey]) {
       delete App.state.ui.slotAdvBySlot[sKey];
     }
+    if (App.state.ui.slotSwapsBySlot && App.state.ui.slotSwapsBySlot[sKey]) {
+      delete App.state.ui.slotSwapsBySlot[sKey];
+    }
   };
 
   App.copySlotConfigToGroup = function (dateVal, shiftName) {
@@ -824,6 +841,87 @@
     var k = App.getSlotKey(dateVal, shiftName);
     if (!patch) { delete App.state.ui.slotAdvBySlot[k]; return; }
     App.state.ui.slotAdvBySlot[k] = Object.assign({}, App.state.ui.slotAdvBySlot[k] || {}, patch);
+  };
+
+
+  // =========================================================================
+  // [v6.0 SAFE IN-ROOM LINE / SEAT SWAP LAYER (100% DATA-INTEGRITY LOCKED)]
+  // =========================================================================
+  App.computeRoomMatrixSig = function (rd) {
+    if (!rd || !rd.seatedList) return "";
+    return rd.rows + "x" + rd.cols + "|" + rd.seatedList.map(function (st) { return st.cls + ":" + st.roll; }).sort().join(",");
+  };
+
+  App.getRoomSwapData = function (dateVal, shiftName, roomName) {
+    var map = (App.state.ui && App.state.ui.slotSwapsBySlot) || {};
+    var slot = map[App.getSlotKey(dateVal, shiftName)];
+    return (slot && slot[roomName]) ? slot[roomName] : null;
+  };
+
+  App.setRoomSwapData = function (dateVal, shiftName, roomName, swapObj) {
+    if (!dateVal || !roomName) return;
+    if (!App.state.ui.slotSwapsBySlot || typeof App.state.ui.slotSwapsBySlot !== "object") {
+      App.state.ui.slotSwapsBySlot = {};
+    }
+    var k = App.getSlotKey(dateVal, shiftName);
+    if (!App.state.ui.slotSwapsBySlot[k]) App.state.ui.slotSwapsBySlot[k] = {};
+    if (!swapObj) {
+      delete App.state.ui.slotSwapsBySlot[k][roomName];
+      if (!Object.keys(App.state.ui.slotSwapsBySlot[k]).length) delete App.state.ui.slotSwapsBySlot[k];
+      return;
+    }
+    App.state.ui.slotSwapsBySlot[k][roomName] = swapObj;
+  };
+
+  App.recomputeRoomConflicts = function (matrix, rows, cols, benchType) {
+    var roomConflicts = 0, aisleSoft = 0, conflictCells = {};
+    var isTwoSeater = (benchType === "TWO_SEATER");
+    for (var cr = 0; cr < rows; cr++) {
+      for (var cc2 = 0; cc2 < cols - 1; cc2++) {
+        var aCell = matrix[cr][cc2];
+        var bCell = matrix[cr][cc2 + 1];
+        if (aCell && bCell) {
+          var sameCls = String(aCell.cls) === String(bCell.cls);
+          var sameTrade = String(aCell.trade || "") === String(bCell.trade || "");
+          if (sameCls && sameTrade) {
+            if (isTwoSeater && (cc2 % 2 === 1)) {
+              // Across walking aisle in 2-seater bench room -> soft note, not hard bench conflict
+              aisleSoft++;
+            } else {
+              roomConflicts++;
+              conflictCells[cr + "," + cc2] = true;
+              conflictCells[cr + "," + (cc2 + 1)] = true;
+            }
+          }
+        }
+      }
+    }
+    return { conflicts: roomConflicts, aisleSoft: aisleSoft, conflictCells: conflictCells };
+  };
+
+  App.applyRoomSwapsToMatrix = function (matrix, colLabels, rows, cols, swapObj) {
+    if (!swapObj) return { matrix: matrix, colLabels: colLabels, applied: false };
+    var mat = matrix.map(function (row) { return row.slice(); });
+    var labels = colLabels.slice();
+    if (Array.isArray(swapObj.ops)) {
+      swapObj.ops.forEach(function (op) {
+        if (op.type === "COL" && op.c1 >= 0 && op.c1 < cols && op.c2 >= 0 && op.c2 < cols && op.c1 !== op.c2) {
+          for (var r = 0; r < rows; r++) {
+            var tmp = mat[r][op.c1];
+            mat[r][op.c1] = mat[r][op.c2];
+            mat[r][op.c2] = tmp;
+          }
+          var tLb = labels[op.c1];
+          labels[op.c1] = labels[op.c2];
+          labels[op.c2] = tLb;
+        } else if (op.type === "SEAT" && op.r1 >= 0 && op.r1 < rows && op.c1 >= 0 && op.c1 < cols && op.r2 >= 0 && op.r2 < rows && op.c2 >= 0 && op.c2 < cols) {
+          var tmp2 = mat[op.r1][op.c1];
+          mat[op.r1][op.c1] = mat[op.r2][op.c2];
+          mat[op.r2][op.c2] = tmp2;
+        }
+      });
+    }
+    return { matrix: mat, colLabels: labels, applied: Boolean(swapObj.ops && swapObj.ops.length) };
   };
 
   App.applyRoomPresetMode = function (presetKey) {
@@ -896,7 +994,8 @@
             pools[cn].push({
               cls: cn, sec: c.sec || "A", roll: String(rStr), numRoll: rNum,
               srno: rInfo ? (rInfo.srno || "") : "",
-              name: rInfo ? (rInfo.name || "") : "", father: rInfo ? (rInfo.father || "") : ""
+              name: rInfo ? (rInfo.name || "") : "", father: rInfo ? (rInfo.father || "") : "",
+              cwsn: Boolean(rInfo && rInfo.cwsn)
             });
             secActive++;
           }
@@ -920,7 +1019,8 @@
             pools[cn].push({
               cls: cn, sec: c.sec || "A", roll: rStr, numRoll: rNum,
               srno: rInfo2 ? (rInfo2.srno || "") : "",
-              name: rInfo2 ? (rInfo2.name || "") : "", father: rInfo2 ? (rInfo2.father || "") : ""
+              name: rInfo2 ? (rInfo2.name || "") : "", father: rInfo2 ? (rInfo2.father || "") : "",
+              cwsn: Boolean(rInfo2 && rInfo2.cwsn)
             });
             secActive++;
           }
@@ -1273,6 +1373,37 @@
 
     var usableRooms = roomInfos.filter(function (ri) { return !ri.skipped; });
     var isSeparateTradeMode = (hasVocInShift && vocMode === "SEPARATE_ROOM" && Object.keys(separateTradePools).length > 1);
+    // v6.0 Optional Annual Exam Same Time-Slot Grouping
+    var isAnnualExam = String((App.state.profile && App.state.profile.examType) || "").indexOf("वार्षिक") !== -1 &&
+                       String((App.state.profile && App.state.profile.examType) || "").indexOf("अर्द्ध") === -1;
+    var annualTimeGroupingActive = false;
+    if (isAnnualExam && App.state.ui && App.state.ui.annualSameTimeGroup !== false && !isSeparateTradeMode && slotAdv.disableAnnualTimeGroup !== true) {
+      var timeBuckets = {};
+      activeClasses.forEach(function (pk) {
+        var baseC = pk.indexOf("::") !== -1 ? pk.split("::")[0] : pk;
+        var tmKey = String((meta.timeByCls && meta.timeByCls[baseC]) || "DEFAULT").trim() || "DEFAULT";
+        if (!timeBuckets[tmKey]) timeBuckets[tmKey] = [];
+        timeBuckets[tmKey].push(pk);
+      });
+      var tbKeys = Object.keys(timeBuckets);
+      if (tbKeys.length > 1) {
+        // Estimate rooms needed per time bucket; only keep separate if total rooms suffice
+        var estRoomsNeeded = 0;
+        var avgRoomCap = usableRooms.length ? Math.floor(activeCap / usableRooms.length) : 35;
+        tbKeys.forEach(function (tk) {
+          var bSum = 0;
+          timeBuckets[tk].forEach(function (pk) { bSum += (pools[pk] ? pools[pk].length : 0); });
+          estRoomsNeeded += Math.max(1, Math.ceil(bSum / Math.max(15, avgRoomCap)));
+        });
+        if (estRoomsNeeded <= usableRooms.length) {
+          separateTradePools = timeBuckets;
+          isSeparateTradeMode = true;
+          annualTimeGroupingActive = true;
+        } else {
+          slotWarnings.push("वार्षिक परीक्षा समान-समय समूह: कम कक्ष होने के कारण अलग समय की कक्षाओं को सुरक्षित रूप से एक साथ मिलाया गया है।");
+        }
+      }
+    }
 
     // Build room fill order & per-room cap based on distMode (+ optional extraRoomsReq)
     var fillOrderIndices = usableRooms.map(function (ri) { return ri.idx; });
@@ -1616,7 +1747,38 @@
         var roomClassList = [];
         var resolvedCols = [];
 
-        if (effectiveMode === "MANUAL_PAIR") {
+        var manualCountQuota = null;
+        var manualCountStrictBlank = false;
+        if (effectiveMode === "MANUAL_COUNT") {
+          var pcMap = (slotCfg.pairCounts && typeof slotCfg.pairCounts === "object") ? slotCfg.pairCounts : {};
+          var sumRequested = 0;
+          manualCountQuota = {};
+          Object.keys(pcMap).forEach(function (rawK) {
+            var cntVal = parseInt(pcMap[rawK], 10) || 0;
+            if (cntVal <= 0) return;
+            var hitsC = resolveActiveTokens(rawK, candidatePoolKeys);
+            if (hitsC.length) {
+              var kHit = hitsC[0];
+              if (roomClassList.indexOf(kHit) === -1) roomClassList.push(kHit);
+              manualCountQuota[kHit] = (manualCountQuota[kHit] || 0) + cntVal;
+              sumRequested += cntVal;
+            } else {
+              noteIgnored(rawK);
+            }
+          });
+          if (sumRequested > maxSeats) {
+            slotWarnings.push(rm.name + ": मैन्युअल छात्र योग (" + sumRequested + ") कक्ष क्षमता (" + maxSeats + ") से अधिक है — अधिकतम " + maxSeats + " छात्र ही बैठेंगे।");
+          }
+          if (roomClassList.length > 0 && sumRequested > 0) {
+            roomClassList.sort(function (a, b) { return (manualCountQuota[b] || 0) - (manualCountQuota[a] || 0); });
+            maxSeats = Math.min(maxSeats, sumRequested);
+            manualCountStrictBlank = true;
+          } else {
+            effectiveMode = "AUTO";
+            manualCountQuota = null;
+            roomClassList = liveClasses.length ? liveClasses.slice() : candidatePoolKeys.slice();
+          }
+        } else if (effectiveMode === "MANUAL_PAIR") {
           var rawPairs = String(slotCfg.pair || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
           rawPairs.forEach(function (tok) {
             var hits = resolveActiveTokens(tok, candidatePoolKeys);
@@ -1665,7 +1827,7 @@
           roomClassList = roomClassList.slice(1).concat(roomClassList[0]);
         }
 
-        var roomQuota = null;
+        var roomQuota = manualCountQuota ? Object.assign({}, manualCountQuota) : null;
         var hasMoreRoomsAfter = (fi < fillOrderIndices.length - 1);
         if (antiAdjacent && effectiveMode === "AUTO" && liveClasses.length >= 2 && totalRemainingNow > maxSeats && hasMoreRoomsAfter) {
           roomQuota = {};
@@ -1736,6 +1898,8 @@
               } else {
                 chosenColCls = rCode;
               }
+            } else if (manualCountStrictBlank) {
+              chosenColCls = pickNextAvailable(roomClassList, col, roomQuota, avoidCol);
             } else {
               chosenColCls = pickNextAvailable(pairForRoom, col, roomQuota, avoidCol) ||
                              pickNextAvailable(roomClassList, col, roomQuota, avoidCol) ||
@@ -1756,9 +1920,13 @@
               var seatCls = chosenColCls;
               var leftSeat = (col > 0) ? matrix[row][col - 1] : null;
               var avoidSeat = (antiAdjacent && leftSeat) ? (leftSeat.trade ? (leftSeat.cls + "::" + leftSeat.trade) : leftSeat.cls) : "";
-              if (effPattern === "VERTICAL_CONT" && (!seatCls || !pools[seatCls] || pools[seatCls].length === 0)) {
-                seatCls = pickNextAvailable(roomClassList, col + 1, roomQuota, avoidSeat) ||
-                          pickNextAvailable(candidatePoolKeys, 0, null, avoidSeat);
+              if (manualCountStrictBlank && seatCls && roomQuota && roomQuota[seatCls] <= 0) {
+                seatCls = pickNextAvailable(roomClassList, col + 1, roomQuota, avoidSeat);
+              } else if (effPattern === "VERTICAL_CONT" && (!seatCls || !pools[seatCls] || pools[seatCls].length === 0)) {
+                seatCls = manualCountStrictBlank
+                  ? pickNextAvailable(roomClassList, col + 1, roomQuota, avoidSeat)
+                  : (pickNextAvailable(roomClassList, col + 1, roomQuota, avoidSeat) ||
+                     pickNextAvailable(candidatePoolKeys, 0, null, avoidSeat));
               }
               if (seatCls && pools[seatCls] && pools[seatCls].length > 0) {
                 var student = pools[seatCls].shift();
@@ -1770,36 +1938,82 @@
         }
       }
 
-      // Compute Horizontal Adjacency Conflicts for Live Room Preview & Audit Bar
-      var roomConflicts = 0;
-      var conflictCells = {};
-      for (var cr = 0; cr < rows; cr++) {
-        for (var cc2 = 0; cc2 < cols - 1; cc2++) {
-          var aCell = matrix[cr][cc2];
-          var bCell = matrix[cr][cc2 + 1];
-          if (aCell && bCell) {
-            var sameCls = String(aCell.cls) === String(bCell.cls);
-            var sameTrade = String(aCell.trade || "") === String(bCell.trade || "");
-            if (sameCls && sameTrade) {
-              roomConflicts++;
-              conflictCells[cr + "," + cc2] = true;
-              conflictCells[cr + "," + (cc2 + 1)] = true;
-            }
-          }
-        }
+      // v6.0 Apply Safe In-Room Line/Seat Swaps (only if signature matches current seated students!)
+      var baseSig = rows + "x" + cols + "|" + seatedInRoom.map(function (st) { return st.cls + ":" + st.roll; }).sort().join(",");
+      var savedSwap = (!ov && App.getRoomSwapData) ? App.getRoomSwapData(dateVal, shiftName, rm.name) : null;
+      var swapApplied = false;
+      if (savedSwap && savedSwap.sig === baseSig && Array.isArray(savedSwap.ops) && savedSwap.ops.length) {
+        var swRes = App.applyRoomSwapsToMatrix(matrix, colLabels, rows, cols, savedSwap);
+        matrix = swRes.matrix;
+        colLabels = swRes.colLabels;
+        swapApplied = swRes.applied;
       }
+
+      // Compute Horizontal Adjacency Conflicts (2-Seater Bench Aisle-Aware!)
+      var confRes = App.recomputeRoomConflicts(matrix, rows, cols, rm.benchType || "SINGLE");
+      var roomConflicts = confRes.conflicts;
+      var conflictCells = confRes.conflictCells;
       totalConflicts += roomConflicts;
       totalSeated += seatedInRoom.length;
       var sumRows = App.summarizeRoomAlloc(seatedInRoom, nsoByCls);
       roomsOut[rIdx] = {
         room: rm, rows: rows, cols: cols, maxSeats: ri.maxSeats,
+        benchType: rm.benchType || "SINGLE", floor: rm.floor || "GROUND",
         skipped: false, autoUnused: seatedInRoom.length === 0,
         matrix: matrix, colLabels: colLabels, count: seatedInRoom.length,
         summaryRows: sumRows, seatedList: seatedInRoom,
         singleClassWarn: (sumRows.length === 1 && seatedInRoom.length > rows),
-        conflicts: roomConflicts, conflictCells: conflictCells,
-        effectiveMode: twoTrackPlan ? "TWO_TRACK" : effectiveMode, ignoredManual: ignoredRoomList
+        conflicts: roomConflicts, aisleSoft: confRes.aisleSoft || 0, conflictCells: conflictCells,
+        effectiveMode: twoTrackPlan ? "TWO_TRACK" : effectiveMode, ignoredManual: ignoredRoomList,
+        matrixSig: baseSig, hasManualSwap: swapApplied
       };
+    }
+
+    // v6.0 CWSN (Divyang) Ground-Floor Pin (Safe Swap with same-class or front-row Ground-Floor seat)
+    var groundRooms = roomsOut.filter(function (rd) { return rd.count > 0 && (rd.floor || "GROUND") === "GROUND"; });
+    if (groundRooms.length > 0) {
+      roomsOut.forEach(function (rd) {
+        if (!rd.count || (rd.floor || "GROUND") === "GROUND") return;
+        for (var r = 0; r < rd.rows; r++) {
+          for (var c = 0; c < rd.cols; c++) {
+            var st = rd.matrix[r][c];
+            if (st && st.cwsn) {
+              // Find a non-CWSN student in a Ground-Floor room (prefer same class, Row 0)
+              var swapped = false;
+              for (var g = 0; g < groundRooms.length && !swapped; g++) {
+                var grd = groundRooms[g];
+                for (var gr = 0; gr < grd.rows && !swapped; gr++) {
+                  for (var gc = 0; gc < grd.cols && !swapped; gc++) {
+                    var gst = grd.matrix[gr][gc];
+                    if (gst && !gst.cwsn && String(gst.cls) === String(st.cls)) {
+                      grd.matrix[gr][gc] = st;
+                      rd.matrix[r][c] = gst;
+                      swapped = true;
+                    }
+                  }
+                }
+              }
+              if (swapped) {
+                // Recompute seatedList, summaryRows & conflicts cleanly for affected rooms
+                [rd].concat(groundRooms).forEach(function (ar) {
+                  var flat = [];
+                  for (var ac = 0; ac < ar.cols; ac++) {
+                    for (var ar2 = 0; ar2 < ar.rows; ar2++) {
+                      if (ar.matrix[ar2][ac]) flat.push(ar.matrix[ar2][ac]);
+                    }
+                  }
+                  ar.seatedList = flat;
+                  ar.summaryRows = App.summarizeRoomAlloc(flat, nsoByCls);
+                  var cr2 = App.recomputeRoomConflicts(ar.matrix, ar.rows, ar.cols, ar.benchType);
+                  ar.conflicts = cr2.conflicts;
+                  ar.conflictCells = cr2.conflictCells;
+                });
+              }
+            }
+          }
+        }
+      });
+      totalConflicts = roomsOut.reduce(function (acc, x) { return acc + (x.conflicts || 0); }, 0);
     }
 
     var remaining = 0;
@@ -1816,7 +2030,7 @@
       activeCap: activeCap, usedRoomsCount: usedRoomsCount, totalConflicts: totalConflicts, singleClassRooms: singleClassRooms,
       totalEligible: totalEligible, totalSeated: totalSeated, remaining: remaining, roomsOut: roomsOut,
       autoFlexApplied: autoFlexApplied, closedSmallRooms: closedSmallRooms, totalFlexSeatsUsed: totalFlexSeatsUsed,
-      autoEngineMode: slotAdv.autoEngineMode || "", groundNotes: []
+      autoEngineMode: slotAdv.autoEngineMode || "", annualTimeGroupingActive: annualTimeGroupingActive, groundNotes: []
     };
   }
 
@@ -2370,6 +2584,77 @@
       tier3Class4: tier3Class4,
       onLeaveList: onLeaveList
     };
+  };
+
+
+  // =========================================================================
+  // [v6.0 ALL-DATES HEALTH X-RAY & 1-SECOND STUDENT/ROLL FINDER]
+  // =========================================================================
+  App.getAllDatesHealthSummary = function () {
+    var dates = App.getUniqueExamDates();
+    var pat = (App.state.ui && App.state.ui.defaultPattern) || "VERTICAL_CONT";
+    var rows = [];
+    dates.forEach(function (d) {
+      ["प्रथम पारी", "द्वितीय पारी"].forEach(function (sh) {
+        var meta = App.getShiftMeta(d, sh);
+        if (!meta.classes || !meta.classes.length) return;
+        var al = App.allocateShiftSeating(d, sh, pat);
+        rows.push({
+          date: d,
+          shortDate: App.formatShortDate(d),
+          shift: sh,
+          classes: meta.classes.join(", "),
+          total: al.totalEligible,
+          seated: al.totalSeated,
+          remaining: al.remaining,
+          rooms: al.usedRoomsCount,
+          conflicts: al.totalConflicts,
+          flexCount: (al.autoFlexApplied || []).length
+        });
+      });
+    });
+    return rows;
+  };
+
+  App.findStudentSeat = function (queryStr, dateVal, shiftName) {
+    var q = String(queryStr || "").trim().toLowerCase();
+    if (!q) return [];
+    var dVal = dateVal || (App.state.ui && App.state.ui.prDate) || App.getUniqueExamDates()[0] || "";
+    var pat = (App.state.ui && App.state.ui.defaultPattern) || "VERTICAL_CONT";
+    var shifts = shiftName ? [shiftName] : ["प्रथम पारी", "द्वितीय पारी"];
+    var hits = [];
+    shifts.forEach(function (sh) {
+      var al = App.allocateShiftSeating(dVal, sh, pat);
+      al.roomsOut.forEach(function (rd) {
+        if (!rd.count) return;
+        for (var c = 0; c < rd.cols; c++) {
+          for (var r = 0; r < rd.rows; r++) {
+            var st = rd.matrix[r][c];
+            if (!st) continue;
+            var hay = (String(st.roll || "") + " " + String(st.name || "") + " " + String(st.srno || "")).toLowerCase();
+            if (hay.indexOf(q) !== -1) {
+              hits.push({
+                date: dVal,
+                shift: sh,
+                roomName: rd.room.name,
+                wing: rd.room.wing || "",
+                floor: rd.floor || "GROUND",
+                line: c + 1,
+                row: r + 1,
+                roll: st.roll,
+                cls: st.cls,
+                sec: st.sec || "A",
+                name: st.name || "",
+                father: st.father || "",
+                trade: st.trade || "",
+                subject: st.trade ? ("Voc: " + st.trade) : ((al.subjByCls && al.subjByCls[st.cls]) || "")
+              });
+            }
+          }
+        }
+      });
+    });
+    return hits.slice(0, 12);
   };
 
 })(window.ExamApp = window.ExamApp || {});

@@ -1827,6 +1827,385 @@ button.mode-active,
   font-weight: 600;
 }
 
+
+/* =========================================================================
+   v6.0 STYLES: AUTO-BEST STRIP, ROLL FINDER, X-RAY, AI PASTE, VISUAL PATTERN
+   PICKER, SAFE ZOOM SWAP, 2-SEATER AISLE, MOBILE ROOM CARDS, COMPACT SHEET
+   & DESK ROLL-NUMBER STICKERS
+   ========================================================================= */
+.autobest-banner {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+  border: 1.5px solid #6ee7b7;
+  border-left: 5px solid var(--primary);
+  border-radius: 10px;
+  padding: 10px 13px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--primary-dark);
+  line-height: 1.45;
+}
+.annual-opt-strip {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 9px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.v6-finder-box {
+  background: linear-gradient(135deg, #f0fdfa 0%, #eff6ff 100%);
+  border: 1.5px solid #5eead4;
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+}
+.finder-hit-card {
+  background: #ffffff;
+  border: 1.5px solid #0d9488;
+  border-radius: 9px;
+  padding: 8px 11px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.finder-room-pill {
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+.xray-table th, .xray-table td {
+  text-align: center;
+  font-size: 12.5px;
+  padding: 5px 6px;
+}
+.xray-row-btn {
+  cursor: pointer;
+}
+.xray-row-btn:hover {
+  background: #f0fdfa !important;
+}
+.v6-ai-paste-box {
+  margin-top: 10px;
+  background: #ffffff;
+  border: 1.5px dashed #0d9488;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+/* Visual Pattern Picker Cards */
+.pat-visual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.pat-vis-card {
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pat-vis-card:hover {
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15);
+}
+.pat-vis-card.active {
+  border-color: var(--primary);
+  background: #ecfdf5;
+}
+.pat-vis-title {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+.pat-vis-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.pat-mini-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pat-mini-tbl td {
+  border: 1px solid #94a3b8;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 2px;
+}
+
+/* Safe In-Room Swap Bar & Interactive Cells inside Zoom Modal */
+.swap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #f0fdfa;
+  border: 1.5px solid #5eead4;
+  border-radius: 9px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+.zoom-seat-table th.swap-col-hdr {
+  cursor: pointer;
+  user-select: none;
+}
+.zoom-seat-table th.swap-col-hdr:hover {
+  background: #ccfbf1;
+}
+.zoom-seat-table th.swap-selected,
+.zoom-seat-table td.swap-selected {
+  outline: 3px solid #0d9488;
+  outline-offset: -2px;
+  background: #ccfbf1 !important;
+}
+.zoom-seat-table td.swap-cell {
+  cursor: pointer;
+}
+.zoom-seat-table td.swap-cell:hover {
+  filter: brightness(0.95);
+}
+
+/* 2-Seater Bench Aisle Divider (after even-indexed columns: 2nd, 4th, 6th) */
+.aisle-right {
+  border-right: 3px double #0f172a !important;
+}
+
+/* Manual Count Inputs inside Tab 5 Room Row */
+.man-count-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.man-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.man-count-chip input {
+  width: 48px !important;
+  min-width: 44px !important;
+  min-height: 28px !important;
+  padding: 2px 4px !important;
+  text-align: center;
+}
+
+/* Compact All-Rooms Sheet (1-2 Page A4 Landscape Print) */
+.compact-all-page {
+  background: #ffffff;
+  color: #000000;
+  border: 1.5px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  page-break-after: always;
+  page-break-inside: avoid;
+}
+.compact-all-page:last-child { page-break-after: auto; }
+.compact-rooms-grid {
+  display: grid;
+  gap: 7px;
+  margin-top: 6px;
+}
+.compact-rooms-grid.g-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compact-rooms-grid.g-3x2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compact-room-box {
+  border: 1.5px solid #000000;
+  border-radius: 4px;
+  padding: 4px 5px;
+  background: #ffffff;
+}
+.compact-room-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #e2e8f0;
+  border: 1px solid #000000;
+  padding: 2px 5px;
+  margin-bottom: 3px;
+}
+.compact-mini-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.compact-mini-tbl td {
+  border: 1px solid #334155;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1.5px 1px;
+  line-height: 1.1;
+  color: #000000;
+}
+.compact-mini-tbl td.c-conf {
+  border: 2px solid #000000 !important;
+  background: #e2e8f0 !important;
+  text-decoration: underline;
+}
+.compact-room-foot {
+  font-size: 8.8px;
+  font-weight: 700;
+  margin-top: 3px;
+  border-top: 1px dashed #64748b;
+  padding-top: 2px;
+  color: #000000;
+}
+
+/* Desk Roll-Number Stickers Sheet */
+.sticker-a4-page {
+  background: #ffffff;
+  color: #000000;
+  border: 1.5px solid #334155;
+  border-radius: 6px;
+  padding: 5mm;
+  margin-bottom: 14px;
+  page-break-after: always;
+  page-break-inside: avoid;
+  box-sizing: border-box;
+}
+.sticker-a4-page:last-child { page-break-after: auto; }
+.sticker-grid {
+  display: grid;
+  gap: 2.5mm;
+  width: 100%;
+}
+.sticker-grid.cut-mode {
+  gap: 0;
+}
+.desk-sticker {
+  border: 1.5px solid #000000;
+  border-radius: 4px;
+  padding: 3px 5px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 29mm;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+.sticker-grid.cut-mode .desk-sticker {
+  border: 1px dashed #334155;
+  border-radius: 0;
+}
+.st-top-meta {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #334155;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 1px;
+}
+.st-roll-giant {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+  color: #000000;
+  margin: 3px 0;
+}
+.st-dual-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1.15;
+}
+.st-dual-row.s1 { border-bottom: 1px dashed #94a3b8; }
+.st-dual-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  text-align: left;
+}
+.st-cls-strip {
+  font-size: 8.5px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* =========================================================================
+   v6.0 MOBILE-FIRST CARD LAYOUT FOR TAB 5 ROOMS & ANTI-ZOOM TOUCH POLISH
+   ========================================================================= */
+@media (max-width: 768px) {
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+    min-height: 44px;
+  }
+  button { min-height: 42px; }
+  .room-cards-wrap { overflow-x: visible !important; }
+  .room-setup-table,
+  .room-setup-table tbody,
+  .room-setup-table tr,
+  .room-setup-table td {
+    display: block;
+    width: 100%;
+  }
+  .room-setup-table thead {
+    display: none;
+  }
+  .room-setup-table tr {
+    background: #ffffff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  .room-setup-table td {
+    border: none !important;
+    padding: 4px 0 !important;
+    text-align: left !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .room-setup-table td::before {
+    content: attr(data-lbl);
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .room-setup-table td[data-lbl=""]::before {
+    display: none;
+  }
+  .room-setup-table td input[type="text"],
+  .room-setup-table td select {
+    max-width: 65%;
+  }
+  .compact-rooms-grid.g-2x2,
+  .compact-rooms-grid.g-3x2 {
+    grid-template-columns: 1fr;
+  }
+}
+
 @page { size: A4 portrait; margin: 7.5mm; }
 @page landscapePage { size: A4 landscape; margin: 7mm; }
 
@@ -1866,4 +2245,9 @@ button.mode-active,
   .award-a4-page { border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
   .award-cut-hint { color: #333333; }
   .outpass-table td { height: 24px !important; }
+  .compact-all-page { page: landscapePage; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; }
+  .compact-rooms-grid.g-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .compact-rooms-grid.g-3x2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .sticker-a4-page { border: none !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+  .desk-sticker, .st-cls-strip, .compact-room-hdr, .compact-mini-tbl td.c-conf { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

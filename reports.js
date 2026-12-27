@@ -10,6 +10,8 @@
   var smartSolverStore = {};
   var smartSolverSelected = { rm: 0, pr: -1, stu: -1, duty: -1 };
   var smartSolverShowMap = { rm: false, pr: false };
+  var zoomSwapState = null;
+  var patternModalTarget = "rmDefaultPattern";
 
   // =========================================================================
   // [UI 1: NAVIGATION & SYSTEM HEALTH CHECK]
@@ -40,7 +42,7 @@
     if ($("iframePrintNotice")) $("iframePrintNotice").style.display = inIframe ? "block" : "none";
     if ($("healthCheckBox")) {
       $("healthCheckBox").innerHTML =
-        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v5.5): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
+        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v6.0): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
         "Save स्टोरेज: <strong>" + (storageOk ? "सक्रिय" : "सीमित") + "</strong> | " +
         "Print इंजन: <strong>14 A4 प्रपत्र + लाइव प्रीव्यू Ready" + (inIframe ? " (Iframe Popup)" : "") + "</strong> | " +
         "Hybrid रीडर: PDF " + (pdfReady ? "✅" : "⏳") + " • Excel " + (xlsxReady ? "✅" : "⏳");
@@ -54,7 +56,7 @@
   function renderHeaderAndDash() {
     var p = App.state.profile;
     $("hdrSchool").textContent = p.schoolHi || p.schoolEn || "नया विद्यालय (प्रोफ़ाइल / BGT भरें)";
-    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v5.5)";
+    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v6.0)";
 
     var built = App.buildActiveStudentPools();
     var totActive = 0, totNso = 0;
@@ -69,6 +71,69 @@
       "<div class='stat-card'><b>" + totNso + "</b><span>NSO छात्र (स्वतः अलग)</span></div>" +
       "<div class='stat-card'><b>" + App.state.rooms.length + " (" + cap + " सीटें)</b><span>कुल कक्ष क्षमता (प्रति पारी)</span></div>" +
       "<div class='stat-card'><b>" + App.state.staff.length + "</b><span>पंजीकृत स्टाफ़ (वीक्षण)</span></div>";
+
+    // v6.0 Fill 1-Second Roll Finder dates
+    var rdSel = $("dashRollDate");
+    if (rdSel) {
+      var uDates = App.getUniqueExamDates();
+      var prevD = rdSel.value || App.state.ui.prDate || uDates[0] || "";
+      rdSel.innerHTML = uDates.map(function (d) { return "<option value='" + esc(d) + "'>" + esc(App.formatShortDate(d)) + "</option>"; }).join("") || "<option value=''>No Dates</option>";
+      if (uDates.indexOf(prevD) !== -1) rdSel.value = prevD;
+      else if (uDates.length) rdSel.value = uDates[0];
+    }
+
+    // v6.0 Render All-Dates 1-Screen Health X-Ray
+    var xrayBox = $("allDatesHealthBox");
+    if (xrayBox && App.getAllDatesHealthSummary) {
+      var xRows = App.getAllDatesHealthSummary();
+      if (!xRows.length) {
+        xrayBox.innerHTML = "<div class='hint'>टाइम-टेबल भरते ही यहाँ पूरी परीक्षा का एक्स-रे दिखेगा।</div>";
+      } else {
+        xrayBox.innerHTML = "<div class='table-wrap'><table class='xray-table'><thead><tr>" +
+          "<th>दिनांक</th><th>पारी</th><th>कक्षाएँ</th><th>छात्र</th><th>कक्ष</th><th>टकराव</th><th>स्थिति (टैप करें)</th>" +
+          "</tr></thead><tbody>" +
+          xRows.map(function (xr) {
+            var stBadge = xr.remaining > 0
+              ? ("<span class='seat-badge-err'>⚠️ शेष " + xr.remaining + "</span>")
+              : (xr.conflicts > 0
+                  ? ("<span class='seat-badge-err'>⚠️ " + xr.conflicts + " टकराव</span>")
+                  : "<span class='seat-badge-ok'>✅ 0 टकराव</span>");
+            return "<tr class='xray-row-btn' data-xray-date='" + esc(xr.date) + "' data-xray-shift='" + esc(xr.shift) + "' title='टैप करके इस पारी की सीटिंग खोलें'>" +
+              "<td><strong>" + esc(xr.shortDate) + "</strong></td>" +
+              "<td>" + esc(xr.shift === "प्रथम पारी" ? "☀️ प्रथम" : "🌤️ द्वितीय") + "</td>" +
+              "<td>" + esc(xr.classes) + "</td>" +
+              "<td>" + xr.seated + "/" + xr.total + "</td>" +
+              "<td><strong>" + xr.rooms + "</strong>" + (xr.flexCount ? " ✨" : "") + "</td>" +
+              "<td>" + xr.conflicts + "</td>" +
+              "<td>" + stBadge + "</td>" +
+            "</tr>";
+          }).join("") +
+        "</tbody></table></div>";
+      }
+    }
+  }
+
+  function renderDashRollFinder() {
+    var box = $("dashRollResults");
+    var qEl = $("dashRollSearch");
+    if (!box || !qEl) return;
+    var q = qEl.value.trim();
+    if (!q) { box.innerHTML = ""; return; }
+    var dVal = ($("dashRollDate") && $("dashRollDate").value) || App.state.ui.prDate || "";
+    var hits = App.findStudentSeat ? App.findStudentSeat(q, dVal, "") : [];
+    if (!hits.length) {
+      box.innerHTML = "<div class='hint' style='color:var(--red);font-weight:700;'>इस दिनांक (" + esc(App.formatShortDate(dVal)) + ") में '" + esc(q) + "' से कोई छात्र नहीं मिला।</div>";
+      return;
+    }
+    box.innerHTML = hits.map(function (h) {
+      return "<div class='finder-hit-card'>" +
+        "<div><strong>रोल नं. " + esc(h.roll) + "</strong> (कक्षा " + esc(h.cls) + "-" + esc(h.sec) + ")" +
+          (h.name ? (" — <strong>" + esc(h.name) + "</strong>") : "") +
+          "<div style='font-size:12px;color:var(--muted);'>" + esc(h.shift) + (h.subject ? (" • " + esc(h.subject)) : "") + "</div>" +
+        "</div>" +
+        "<div class='finder-room-pill'>" + esc(h.roomName) + " • Line " + h.line + ", Row " + h.row + "</div>" +
+      "</div>";
+    }).join("");
   }
 
   function renderProfileTab() {
@@ -222,8 +287,9 @@
     $("rosterTableBody").innerHTML = filtered.map(function (s) {
       var realIdx = App.state.roster.indexOf(s);
       return "<tr><td>" + esc(s.cls) + "</td><td>" + esc(s.sec) + "</td><td><strong>" + esc(s.roll) + "</strong></td><td>" + esc(s.name) + "</td><td>" + esc(s.father) + "</td><td>" + (s.gender === "Female" ? "छात्रा" : "छात्र") + "</td>" +
-        "<td><label style='margin:0;display:inline-flex;align-items:center;gap:4px;cursor:pointer;'><input type='checkbox' data-rnso='" + realIdx + "'" + (s.nso ? " checked" : "") + " style='width:auto;min-height:auto;' /> NSO</label></td></tr>";
-    }).join("") || "<tr><td colspan='7' style='text-align:center;color:var(--muted);'>अभी कोई व्यक्तिगत छात्र फ़ाइल अपलोड नहीं की गई है।</td></tr>";
+        "<td><label style='margin:0;display:inline-flex;align-items:center;gap:4px;cursor:pointer;'><input type='checkbox' data-rnso='" + realIdx + "'" + (s.nso ? " checked" : "") + " style='width:auto;min-height:auto;' /> NSO</label></td>" +
+        "<td style='text-align:center;'><input type='checkbox' data-rcwsn='" + realIdx + "'" + (s.cwsn ? " checked" : "") + " style='width:auto;min-height:auto;cursor:pointer;' title='दिव्यांग छात्र (हमेशा भूतल कक्ष में)' /></td></tr>";
+    }).join("") || "<tr><td colspan='8' style='text-align:center;color:var(--muted);'>अभी कोई व्यक्तिगत छात्र फ़ाइल अपलोड नहीं की गई है।</td></tr>";
   }
 
   function fillManualVocPresetDropdown() {
@@ -470,33 +536,38 @@
       (isConf ? "<div style='color:#fca5a5;font-weight:800;margin-top:2px;'>⚠️ चेतावनी: बगल वाली सीट पर भी यही कक्षा है!</div>" : "");
   }
 
-  function openRoomZoomModal(hostId, ri) {
-    var alloc = seatMapStore[hostId];
-    if (!alloc || !alloc.roomsOut || !alloc.roomsOut[ri]) return;
-    var rd = alloc.roomsOut[ri];
-    var modal = $("seatZoomModal"), titleEl = $("seatZoomTitle"), bodyEl = $("seatZoomBody");
-    if (!modal || !titleEl || !bodyEl) return;
+  function renderZoomModalBody() {
+    if (!zoomSwapState) return;
+    var zs = zoomSwapState;
+    var alloc = zs.alloc, rd = zs.rd;
+    var bodyEl = $("seatZoomBody");
+    if (!bodyEl) return;
 
-    titleEl.textContent = rd.room.name + (rd.room.wing ? (" (" + rd.room.wing + ")") : "") +
-      " — " + alloc.shiftName + " (" + App.formatShortDate(alloc.date) + ") • " + rd.count + "/" + rd.maxSeats + " सीटें";
+    var curMat = zs.matrix, curLabels = zs.colLabels;
+    var confRes = App.recomputeRoomConflicts(curMat, rd.rows, rd.cols, rd.benchType || "SINGLE");
+    var isTwoSeater = (rd.benchType === "TWO_SEATER");
 
-    var ths = "<th>पंक्ति</th>" + rd.colLabels.map(function (lb, ci) {
-      return "<th>Line " + (ci + 1) + "<br/><small>(" + esc(lb) + ")</small></th>";
+    var ths = "<th>पंक्ति</th>" + curLabels.map(function (lb, ci) {
+      var selCol = (zs.selType === "COL" && zs.selC === ci) ? " swap-selected" : "";
+      var aisleCls = (isTwoSeater && ci % 2 === 1 && ci < rd.cols - 1) ? " aisle-right" : "";
+      return "<th class='swap-col-hdr" + selCol + aisleCls + "' draggable='true' data-zcol='" + ci + "' title='पूरी लाइन बदलने हेतु क्लिक/ड्रैग करें'>Line " + (ci + 1) + "<br/><small>(" + esc(lb) + ")</small></th>";
     }).join("");
 
     var trs = "";
     for (var r = 0; r < rd.rows; r++) {
       var tds = "<th>R" + (r + 1) + "</th>";
       for (var c = 0; c < rd.cols; c++) {
-        var st = rd.matrix[r][c];
-        var isConf = Boolean(rd.conflictCells && rd.conflictCells[r + "," + c]);
+        var st = curMat[r][c];
+        var isConf = Boolean(confRes.conflictCells && confRes.conflictCells[r + "," + c]);
+        var selSeat = (zs.selType === "SEAT" && zs.selR === r && zs.selC === c) ? " swap-selected" : "";
+        var aisleCls = (isTwoSeater && c % 2 === 1 && c < rd.cols - 1) ? " aisle-right" : "";
         if (st) {
           var clsCss = isConf ? "z-conflict" : getClassColorCls(st.cls);
-          tds += "<td class='" + clsCss + "'><strong>" + esc(st.roll) + "</strong>" +
+          tds += "<td class='swap-cell " + clsCss + selSeat + aisleCls + "' draggable='true' data-zr='" + r + "' data-zc='" + c + "'><strong>" + esc(st.roll) + "</strong>" +
             "<span class='zoom-stu-sub'>Cl-" + esc(st.cls) + (st.trade ? ("-" + App.shortTradeTag(st.trade)) : "") +
-            (st.name ? (" • " + esc(st.name.split(" ")[0])) : "") + "</span></td>";
+            (st.name ? (" • " + esc(st.name.split(" ")[0])) : "") + (st.cwsn ? " ♿" : "") + "</span></td>";
         } else {
-          tds += "<td style='color:#94a3b8;background:#f8fafc;'>—</td>";
+          tds += "<td class='swap-cell" + selSeat + aisleCls + "' data-zr='" + r + "' data-zc='" + c + "' style='color:#94a3b8;background:#f8fafc;'>—</td>";
         }
       }
       trs += "<tr>" + tds + "</tr>";
@@ -507,15 +578,53 @@
       return "<tr><td><strong>" + esc(sr.cls) + "th</strong></td><td style='text-align:left;'>" + esc(sub) + "</td><td><strong>" + esc(sr.range) + "</strong></td><td><strong>" + sr.count + "</strong></td><td>" + esc(sr.nso || "—") + "</td></tr>";
     }).join("");
 
-    var confNote = rd.conflicts > 0
-      ? ("<div class='err-box' style='margin-bottom:8px;'>⚠️ इस कक्ष में <strong>" + rd.conflicts + " क्षैतिज टकराव जोड़े</strong> (लाल घेरे में) हैं — कमरा बढ़ाकर या मोड बदलकर इन्हें कम किया जा सकता है।</div>")
-      : "<div class='ok-box' style='margin-bottom:8px;'>✅ इस कक्ष में 0 क्षैतिज टकराव हैं — अगल-बगल हर सीट पर अलग कक्षा बैठी है।</div>";
+    var deltaTxt = (zs.ops.length > 0)
+      ? (" • <strong>बदलाव असर:</strong> टकराव " + zs.origConflicts + " → <strong>" + confRes.conflicts + "</strong> (" + zs.ops.length + " अदला-बदली)")
+      : "";
+    var selHint = zs.selType === "COL"
+      ? ("👉 <strong>Line " + (zs.selC + 1) + "</strong> चुनी गई — अब दूसरी लाइन के हेडर पर टैप करें")
+      : (zs.selType === "SEAT"
+          ? ("👉 <strong>R" + (zs.selR + 1) + "-L" + (zs.selC + 1) + "</strong> चुनी गई — अब दूसरी सीट पर टैप करें")
+          : "💡 <strong>सुरक्षित अदला-बदली:</strong> किसी भी लाइन हेडर या सीट को टैप/ड्रैग करके इसी कमरे के अंदर बदलें (योग व रोल संख्या 100% सुरक्षित)");
 
-    bodyEl.innerHTML = confNote +
+    var swapBar = "<div class='swap-toolbar'>" +
+      "<div>" + selHint + deltaTxt + "</div>" +
+      "<div style='display:flex;gap:6px;flex-wrap:wrap;'>" +
+        (zs.ops.length > 0 ? "<button type='button' class='btn-ok btn-mini' id='btnZoomSaveSwap'>✅ बदलाव लॉक करें</button>" : "") +
+        ((zs.ops.length > 0 || rd.hasManualSwap) ? "<button type='button' class='btn-warn btn-mini' id='btnZoomResetSwap'>↩️ ऑटो पर रीसेट</button>" : "") +
+      "</div>" +
+    "</div>";
+
+    var confNote = confRes.conflicts > 0
+      ? ("<div class='err-box' style='margin-bottom:8px;'>⚠️ इस कक्ष में <strong>" + confRes.conflicts + " टकराव जोड़े</strong> हैं" + (isTwoSeater ? " (2-सीटर बेंच नियम सक्रिय)" : "") + "।</div>")
+      : "<div class='ok-box' style='margin-bottom:8px;'>✅ इस कक्ष में 0 टकराव हैं — अगल-बगल हर सीट सुरक्षित है।</div>";
+
+    bodyEl.innerHTML = swapBar + confNote +
       "<div class='table-wrap'><table class='zoom-seat-table'><thead><tr>" + ths + "</tr></thead><tbody>" + trs + "</tbody></table></div>" +
       "<div class='table-wrap'><table class='official-table'><thead><tr><th>कक्षा</th><th>विषय</th><th>रोल नं. सीमा</th><th>छात्र संख्या</th><th>NSO</th></tr></thead><tbody>" +
       sumRows + "<tr><th colspan='3' style='text-align:right;'>कुल योग</th><th>" + rd.count + "</th><th></th></tr></tbody></table></div>";
+  }
 
+  function openRoomZoomModal(hostId, ri) {
+    var alloc = seatMapStore[hostId];
+    if (!alloc || !alloc.roomsOut || !alloc.roomsOut[ri]) return;
+    var rd = alloc.roomsOut[ri];
+    var modal = $("seatZoomModal"), titleEl = $("seatZoomTitle");
+    if (!modal || !titleEl) return;
+
+    titleEl.textContent = rd.room.name + (rd.room.wing ? (" (" + rd.room.wing + ")") : "") +
+      " — " + alloc.shiftName + " (" + App.formatShortDate(alloc.date) + ") • " + rd.count + "/" + rd.maxSeats + " सीटें";
+
+    var existingSw = App.getRoomSwapData ? App.getRoomSwapData(alloc.date, alloc.shiftName, rd.room.name) : null;
+    zoomSwapState = {
+      hostId: hostId, ri: ri, alloc: alloc, rd: rd,
+      matrix: rd.matrix.map(function (row) { return row.slice(); }),
+      colLabels: rd.colLabels.slice(),
+      origConflicts: rd.conflicts,
+      ops: (existingSw && existingSw.sig === rd.matrixSig && Array.isArray(existingSw.ops)) ? existingSw.ops.slice() : [],
+      selType: null, selR: -1, selC: -1
+    };
+    renderZoomModalBody();
     modal.style.display = "flex";
   }
 
@@ -929,6 +1038,53 @@
       "<div class='smart-options-grid'>" + cards + "</div>" + drawer + "</div>";
   }
 
+
+  function openPatternVisualModal(targetId) {
+    patternModalTarget = targetId || "rmDefaultPattern";
+    var curPat = App.state.ui.defaultPattern || "VERTICAL_CONT";
+    var cards = [
+      {
+        val: "VERTICAL_CONT",
+        title: "1. लाइन-वार अलग कक्षा + पूरा भराव (A | B | A — सबसे उपयुक्त)",
+        sub: "बगल में अलग कक्षा बैठेगी और एक कक्षा ख़त्म होते ही उसी लाइन में अगली कक्षा शुरू हो जाएगी (कोई सीट खाली नहीं)।",
+        grid: [["901","1101","905","1105"], ["902","1102","906","1106"], ["903","1103","701","1107"], ["904","1104","702","1108"]],
+        cls: [["cls-9","cls-11","cls-9","cls-11"], ["cls-9","cls-11","cls-9","cls-11"], ["cls-9","cls-11","cls-7","cls-11"], ["cls-9","cls-11","cls-7","cls-11"]]
+      },
+      {
+        val: "VERTICAL_ALT",
+        title: "2. 1 लाइन = 1 ही कक्षा (बची सीट खाली रहेगी)",
+        sub: "एक लाइन में केवल एक ही कक्षा बैठेगी; कक्षा ख़त्म होने पर उस लाइन की नीचे की सीटें खाली (—) रहेंगी।",
+        grid: [["901","1101","905","1105"], ["902","1102","906","1106"], ["903","1103","—","1107"], ["904","1104","—","—"]],
+        cls: [["cls-9","cls-11","cls-9","cls-11"], ["cls-9","cls-11","cls-9","cls-11"], ["cls-9","cls-11","seat-empty","cls-11"], ["cls-9","cls-11","seat-empty","seat-empty"]]
+      },
+      {
+        val: "CHECKERBOARD",
+        title: "3. शतरंज क्रम — हर बगल और आगे-पीछे अलग",
+        sub: "हर एक सीट छोड़कर अलग कक्षा बैठेगी (चेक बोर्ड जैसा पैटर्न)।",
+        grid: [["901","1101","903","1103"], ["1102","902","1104","904"], ["905","1105","907","1107"], ["1106","906","1108","908"]],
+        cls: [["cls-9","cls-11","cls-9","cls-11"], ["cls-11","cls-9","cls-11","cls-9"], ["cls-9","cls-11","cls-9","cls-11"], ["cls-11","cls-9","cls-11","cls-9"]]
+      },
+      {
+        val: "SEQUENTIAL",
+        title: "4. सीधा क्रम — पहले एक कक्षा पूरी, फिर दूसरी",
+        sub: "बिना मिक्स किए एक कक्षा लगातार बैठेगी, उसके बाद दूसरी कक्षा।",
+        grid: [["901","905","1101","1105"], ["902","906","1102","1106"], ["903","907","1103","1107"], ["904","908","1104","1108"]],
+        cls: [["cls-9","cls-9","cls-11","cls-11"], ["cls-9","cls-9","cls-11","cls-11"], ["cls-9","cls-9","cls-11","cls-11"], ["cls-9","cls-9","cls-11","cls-11"]]
+      }
+    ];
+    $("patternVisualBody").innerHTML = "<div class='pat-visual-grid'>" + cards.map(function (cd) {
+      var tbl = "<table class='pat-mini-tbl'>" + cd.grid.map(function (row, ri) {
+        return "<tr>" + row.map(function (val, ci) {
+          return "<td class='" + cd.cls[ri][ci] + "'>" + val + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</table>";
+      return "<div class='pat-vis-card" + (curPat === cd.val ? " active" : "") + "' data-pick-pat='" + cd.val + "'>" +
+        "<div class='pat-vis-title'>" + esc(cd.title) + (curPat === cd.val ? " ✅" : "") + "</div>" +
+        "<div class='pat-vis-sub'>" + esc(cd.sub) + "</div>" + tbl + "</div>";
+    }).join("") + "</div>";
+    $("patternVisualModal").style.display = "flex";
+  }
+
   function renderRoomsTab() {
     var preset = App.state.ui.rmPresetMode || "AUTO_SMART";
     if (preset === "STANDARD_MIN" || preset === "TWO_TRACK_ZERO") preset = "AUTO_SMART";
@@ -960,8 +1116,13 @@
     if ($("btnRmSkipManual")) $("btnRmSkipManual").classList.toggle("active", skipMode === "MANUAL");
 
     if ($("rmSeatMapDetails")) {
-      $("rmSeatMapDetails").open = App.state.ui.rmRoomMapOpen !== false;
+      var isMob = (window.innerWidth && window.innerWidth <= 768);
+      $("rmSeatMapDetails").open = isMob ? Boolean(App.state.ui.rmRoomMapOpenMob) : (App.state.ui.rmRoomMapOpen !== false);
     }
+    var isAnnual = String((App.state.profile && App.state.profile.examType) || "").indexOf("वार्षिक") !== -1 &&
+                   String((App.state.profile && App.state.profile.examType) || "").indexOf("अर्द्ध") === -1;
+    if ($("rmAnnualTimeWrap")) $("rmAnnualTimeWrap").style.display = isAnnual ? "block" : "none";
+    if ($("rmAnnualSameTime")) $("rmAnnualSameTime").checked = (App.state.ui.annualSameTimeGroup !== false);
 
     var pat = App.state.ui.defaultPattern || "VERTICAL_CONT";
     var curAlloc = App.allocateShiftSeating(activeDate, activeShift, pat);
@@ -1009,6 +1170,18 @@
           (rd && rd.summaryRows && rd.summaryRows.length
             ? rd.summaryRows.map(function (sr) { return "Cl-" + sr.cls + "(" + sr.count + ")"; }).join(", ")
             : "सक्रिय कक्षाएँ स्वतः") + "</span>";
+      } else if (slotCfg.mode === "MANUAL_COUNT") {
+        var pcObj = slotCfg.pairCounts || {};
+        var sumCnt = 0;
+        var chips = shiftClsList.map(function (cl) {
+          var v = parseInt(pcObj[cl], 10) || 0;
+          sumCnt += v;
+          return "<span class='man-count-chip'><span>Cl-" + esc(cl) + ":</span>" +
+            "<input type='number' min='0' max='" + maxS + "' data-rslotcnt='" + idx + "' data-cls='" + esc(cl) + "' value='" + (v || "") + "' placeholder='0' /></span>";
+        }).join("");
+        var sumColor = sumCnt > maxS ? "var(--red)" : "var(--green)";
+        configCell = "<div class='man-count-wrap'>" + chips + "</div>" +
+          "<div style='font-size:11px;font-weight:700;color:" + sumColor + ";margin-top:3px;'>योग: " + sumCnt + " / " + maxS + (sumCnt > maxS ? " (⚠️ क्षमता से अधिक!)" : " (बची सीटें खाली रहेंगी)") + "</div>";
       } else if (slotCfg.mode === "MANUAL_PAIR") {
         configCell = "<input type='text' data-rslotpair='" + idx + "' value='" + esc(slotCfg.pair || "") + "' placeholder='उदा. " + esc(pairPlaceholder) + "' />" +
           "<div style='font-size:10.5px;color:var(--muted);margin-top:2px;'>इस पारी की कक्षाएँ: " + esc(shiftClsList.join(", ") || "—") + "</div>";
@@ -1024,36 +1197,51 @@
         ? "<button class='btn-sec btn-mini' type='button' data-rsplit='" + idx + "' title='इस बड़े हॉल को भाग A व भाग B में बाँटें'>✂️A/B</button>"
         : "";
 
+      var bType = rm.benchType || "SINGLE";
+      var flr = rm.floor || "GROUND";
       return "<tr class='" + (isManSkipped ? "row-skipped" : "") + "'>" +
-        "<td style='text-align:center;'><div style='display:flex;gap:2px;justify-content:center;'>" +
+        "<td data-lbl='क्रम' style='text-align:center;'><div style='display:flex;gap:2px;justify-content:center;'>" +
           "<button class='btn-sec btn-mini' type='button' data-rmove='" + idx + "' data-rdir='-1' title='ऊपर करें'" + (idx === 0 ? " disabled" : "") + ">▲</button>" +
           "<button class='btn-sec btn-mini' type='button' data-rmove='" + idx + "' data-rdir='1' title='नीचे करें'" + (idx === App.state.rooms.length - 1 ? " disabled" : "") + ">▼</button>" +
         "</div></td>" +
-        "<td style='text-align:center;'>" + statusCell + "</td>" +
-        "<td><input type='text' data-ridx='" + idx + "' data-rkey='name' value='" + esc(rm.name) + "' /></td>" +
-        "<td><input type='text' data-ridx='" + idx + "' data-rkey='wing' value='" + esc(rm.wing || "Main") + "' /></td>" +
-        "<td><div class='stepper-box'>" +
+        "<td data-lbl='इस पारी में' style='text-align:center;'>" + statusCell + "</td>" +
+        "<td data-lbl='कक्ष / हॉल'><input type='text' data-ridx='" + idx + "' data-rkey='name' value='" + esc(rm.name) + "' /></td>" +
+        "<td data-lbl='Wing / तल / बेंच'>" +
+          "<input type='text' data-ridx='" + idx + "' data-rkey='wing' value='" + esc(rm.wing || "Main") + "' style='margin-bottom:3px;' />" +
+          "<div style='display:flex;gap:2px;'>" +
+            "<select data-ridx='" + idx + "' data-rkey='floor' style='font-size:11px;min-height:26px;padding:2px;' title='भूतल या ऊपरी तल'>" +
+              "<option value='GROUND'" + (flr === "GROUND" ? " selected" : "") + ">भूतल</option>" +
+              "<option value='UPPER'" + (flr === "UPPER" ? " selected" : "") + ">ऊपरी</option>" +
+            "</select>" +
+            "<select data-ridx='" + idx + "' data-rkey='benchType' style='font-size:11px;min-height:26px;padding:2px;' title='सिंगल डेस्क या 2-सीटर बेंच'>" +
+              "<option value='SINGLE'" + (bType === "SINGLE" ? " selected" : "") + ">1-डेस्क</option>" +
+              "<option value='TWO_SEATER'" + (bType === "TWO_SEATER" ? " selected" : "") + ">2-बेंच</option>" +
+            "</select>" +
+          "</div>" +
+        "</td>" +
+        "<td data-lbl='अधिकतम क्षमता'><div class='stepper-box'>" +
           "<button class='btn-step' type='button' data-rstep-idx='" + idx + "' data-rstep-delta='-1'>−</button>" +
           "<input type='number' min='1' max='150' data-ridx='" + idx + "' data-rkey='maxSeats' value='" + maxS + "' />" +
           "<button class='btn-step' type='button' data-rstep-idx='" + idx + "' data-rstep-delta='1'>+</button>" +
         "</div></td>" +
-        "<td><div style='display:flex;align-items:center;gap:3px;'>" +
+        "<td data-lbl='ग्रिड (R × C)'><div style='display:flex;align-items:center;gap:3px;'>" +
           "<input type='number' min='1' max='30' data-ridx='" + idx + "' data-rkey='rows' value='" + rows + "' style='width:44px;min-width:38px;text-align:center;' title='Rows' />" +
           "<span style='font-weight:800;color:var(--muted);'>×</span>" +
           "<input type='number' min='1' max='15' data-ridx='" + idx + "' data-rkey='cols' value='" + cols + "' style='width:44px;min-width:38px;text-align:center;' title='Cols' />" +
         "</div></td>" +
-        "<td><select data-ridx='" + idx + "' data-rkey='invigCount' title='इस कक्ष में वीक्षक संख्या'>" +
+        "<td data-lbl='वीक्षक'><select data-ridx='" + idx + "' data-rkey='invigCount' title='इस कक्ष में वीक्षक संख्या'>" +
           "<option value='AUTO'" + (invC === "AUTO" ? " selected" : "") + ">Auto</option>" +
           "<option value='1'" + (invC === "1" ? " selected" : "") + ">1</option>" +
           "<option value='2'" + (invC === "2" ? " selected" : "") + ">2</option>" +
         "</select></td>" +
-        "<td><select data-rslotmode='" + idx + "' title='केवल ऊपर चुनी तारीख़ व पारी के लिए लागू'>" +
+        "<td data-lbl='मोड (इस पारी)'><select data-rslotmode='" + idx + "' title='केवल ऊपर चुनी तारीख़ व पारी के लिए लागू'>" +
           "<option value='AUTO'" + (slotCfg.mode === "AUTO" ? " selected" : "") + ">AUTO</option>" +
+          "<option value='MANUAL_COUNT'" + (slotCfg.mode === "MANUAL_COUNT" ? " selected" : "") + ">MANUAL (संख्या सहित)</option>" +
           "<option value='MANUAL_PAIR'" + (slotCfg.mode === "MANUAL_PAIR" ? " selected" : "") + ">MANUAL Pair</option>" +
           "<option value='MANUAL_COLS'" + (slotCfg.mode === "MANUAL_COLS" ? " selected" : "") + ">MANUAL Cols</option>" +
         "</select></td>" +
-        "<td>" + configCell + "</td>" +
-        "<td style='text-align:center;'><div style='display:flex;gap:3px;justify-content:center;'>" + splitBtn +
+        "<td data-lbl='कक्षा आवंटन'>" + configCell + "</td>" +
+        "<td data-lbl='क्रिया' style='text-align:center;'><div style='display:flex;gap:3px;justify-content:center;'>" + splitBtn +
           "<button class='btn-del' type='button' data-rdel='" + idx + "' title='कक्ष हटाएँ'>×</button></div></td>" +
         "</tr>";
     }).join("");
@@ -1106,6 +1294,14 @@
         "</div>" +
       "</div>" + flexHtml + groundHtml + warnHtml;
 
+    if ($("rmAutoBestBanner")) {
+      $("rmAutoBestBanner").innerHTML = "🤖 <strong>ऑटो-बेस्ट सक्रिय (" + esc(App.formatShortDate(dVal)) + " • " + esc(activeShift) + "):</strong> " +
+        cur.usedRoomsCount + " कक्ष • " + cur.totalSeated + "/" + cur.totalEligible + " छात्र • " +
+        (cur.totalConflicts === 0 ? "✅ 0 टकराव" : ("⚠️ " + cur.totalConflicts + " टकराव")) +
+        (cur.usedTwoTrack ? " (2-ट्रैक सम–विषम)" : "") +
+        (cur.annualTimeGroupingActive ? " • 📅 समान-समय समूह" : "") +
+        ((cur.autoFlexApplied && cur.autoFlexApplied.length) ? " • ✨ Auto-Flex" : "");
+    }
     renderSmartSolverBox("rm", "rmSmartSolverBox", dVal, activeShift, pat, cur);
     renderLiveSeatMap("rmLiveSeatMapContainer", cur);
   }
@@ -1215,6 +1411,14 @@
     if ($("prLogoMode")) $("prLogoMode").value = App.state.ui.prLogoMode || "BUILTIN";
     if ($("prOutPassMode")) $("prOutPassMode").value = App.state.ui.prOutPassMode || "ROOM";
     if ($("prAttachOutPass")) $("prAttachOutPass").checked = (App.state.ui.prAttachOutPass === "YES");
+    if ($("prCompactGrid")) $("prCompactGrid").value = App.state.ui.prCompactGrid || "2x2";
+    if ($("stPreset")) $("stPreset").value = App.state.ui.stPreset || "ST24";
+    if ($("stShiftMode")) $("stShiftMode").value = App.state.ui.stShiftMode || "BOTH";
+    if ($("stColorOn")) $("stColorOn").value = App.state.ui.stColorOn || "YES";
+    if ($("stMarginTop")) $("stMarginTop").value = App.state.ui.stMarginTop || 0;
+    if ($("stMarginLeft")) $("stMarginLeft").value = App.state.ui.stMarginLeft || 0;
+    if ($("stCustomRows")) $("stCustomRows").value = App.state.ui.stCustomRows || 8;
+    if ($("stCustomCols")) $("stCustomCols").value = App.state.ui.stCustomCols || 3;
 
     fillAwardClassSelector();
     if ($("awLayout")) $("awLayout").value = App.state.ui.awLayout || "MARKET_FOLD";
@@ -2173,6 +2377,175 @@
     return "<div class='slips-grid'>" + (slips || "<div class='print-sheet'>कोई बंडल पर्ची उपलब्ध नहीं है।</div>") + "</div>";
   }
 
+
+  // 13. v6.0 COMPACT ALL-ROOMS SEATING SHEET (1-2 PAGES, A4 LANDSCAPE, ALL ROLL NUMBERS)
+  function buildCompactAllRoomsHtml(alloc, dispDate) {
+    var p = App.state.profile;
+    var gridMode = (App.state.ui && App.state.ui.prCompactGrid) || "2x2";
+    var perPage = (gridMode === "3x2") ? 6 : 4;
+    var activeRooms = alloc.roomsOut.filter(function (rd) { return rd.count > 0; });
+    if (!activeRooms.length) return "<div class='print-sheet'>इस पारी में कोई कक्ष आवंटित नहीं है।</div>";
+
+    var pages = "";
+    for (var i = 0; i < activeRooms.length; i += perPage) {
+      var chunk = activeRooms.slice(i, i + perPage);
+      var pageNo = Math.floor(i / perPage) + 1;
+      var totalPages = Math.ceil(activeRooms.length / perPage);
+
+      var boxes = chunk.map(function (rd) {
+        var isTwoSeater = (rd.benchType === "TWO_SEATER");
+        var trs = "";
+        for (var r0 = 0; r0 < rd.rows; r0++) {
+          var tds = "";
+          for (var c0 = 0; c0 < rd.cols; c0++) {
+            var st = rd.matrix[r0][c0];
+            var isConf = Boolean(rd.conflictCells && rd.conflictCells[r0 + "," + c0]);
+            var aisleCls = (isTwoSeater && c0 % 2 === 1 && c0 < rd.cols - 1) ? " aisle-right" : "";
+            tds += "<td class='" + (isConf ? "c-conf" : "") + aisleCls + "'>" + (st ? esc(st.roll) : "—") + "</td>";
+          }
+          trs += "<tr>" + tds + "</tr>";
+        }
+        var footTxt = rd.summaryRows.map(function (sr) {
+          return sr.cls + "th: " + sr.range + " (" + sr.count + ")";
+        }).join(" | ");
+        return "<div class='compact-room-box'>" +
+          "<div class='compact-room-hdr'><span>" + esc(rd.room.name) + " (" + rd.count + "/" + rd.maxSeats + ")</span>" +
+          "<span>" + (rd.conflicts > 0 ? ("⚠️ " + rd.conflicts + " टकराव") : "✅ 0 टकराव") + "</span></div>" +
+          "<table class='compact-mini-tbl'><tbody>" + trs + "</tbody></table>" +
+          "<div class='compact-room-foot'>" + esc(footTxt) + "</div>" +
+        "</div>";
+      }).join("");
+
+      pages += "<div class='compact-all-page'>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #000;padding-bottom:3px;font-size:12px;font-weight:800;'>" +
+          "<span>" + esc(p.schoolHi || p.schoolEn) + " — कॉम्पैक्ट ऑल-रूम्स सीटिंग शीट (" + esc(alloc.shiftName) + ")</span>" +
+          "<span>दिनांक: " + esc(dispDate) + " • कुल " + alloc.totalSeated + " छात्र • " + alloc.usedRoomsCount + " कक्ष • पेज " + pageNo + "/" + totalPages + "</span>" +
+        "</div>" +
+        "<div class='compact-rooms-grid g-" + gridMode + "'>" + boxes + "</div>" +
+      "</div>";
+    }
+    return pages;
+  }
+
+  // 14. v6.0 DESK ROLL-NUMBER STICKERS (ST-24 / ST-16 / ST-12 / A4 FULL CUT / CUSTOM)
+  function buildDeskStickersHtml(alloc1, alloc2, dispDate) {
+    var ui = App.state.ui || {};
+    var preset = ui.stPreset || "ST24";
+    var shiftMode = ui.stShiftMode || "BOTH";
+    var colorOn = (ui.stColorOn || "YES") === "YES";
+    var mTop = parseFloat(ui.stMarginTop) || 0;
+    var mLeft = parseFloat(ui.stMarginLeft) || 0;
+
+    var rowsPerPg = 8, colsPerPg = 3, isCut = false;
+    if (preset === "ST16") { rowsPerPg = 8; colsPerPg = 2; }
+    else if (preset === "ST12") { rowsPerPg = 6; colsPerPg = 2; }
+    else if (preset === "A4_CUT_24") { rowsPerPg = 8; colsPerPg = 3; isCut = true; }
+    else if (preset === "CUSTOM") {
+      rowsPerPg = Math.max(2, Math.min(14, parseInt(ui.stCustomRows, 10) || 8));
+      colsPerPg = Math.max(1, Math.min(5, parseInt(ui.stCustomCols, 10) || 3));
+    }
+
+    var stickers = [];
+    App.state.rooms.forEach(function (rm, rIdx) {
+      var rd1 = alloc1 && alloc1.roomsOut[rIdx];
+      var rd2 = (shiftMode === "BOTH" && alloc2) ? alloc2.roomsOut[rIdx] : null;
+      var maxR = Math.max(rd1 ? rd1.rows : 0, rd2 ? rd2.rows : 0);
+      var maxC = Math.max(rd1 ? rd1.cols : 0, rd2 ? rd2.cols : 0);
+      if ((!rd1 || !rd1.count) && (!rd2 || !rd2.count)) return;
+
+      for (var c = 0; c < maxC; c++) {
+        for (var r0 = 0; r0 < maxR; r0++) {
+          var s1 = (rd1 && rd1.matrix[r0] && rd1.matrix[r0][c]) ? rd1.matrix[r0][c] : null;
+          var s2 = (rd2 && rd2.matrix[r0] && rd2.matrix[r0][c]) ? rd2.matrix[r0][c] : null;
+          if (!s1 && !s2) continue;
+          stickers.push({ room: rm.name, pos: "L" + (c + 1) + "-R" + (r0 + 1), s1: s1, s2: s2 });
+        }
+      }
+    });
+
+    if (!stickers.length) return "<div class='print-sheet'>स्टिकर बनाने के लिए इस पारी में कोई छात्र आवंटित नहीं है।</div>";
+
+    var perPg = rowsPerPg * colsPerPg;
+    var pages = "";
+    var padStyle = "padding-top:" + Math.max(0, 5 + mTop) + "mm;padding-left:" + Math.max(0, 5 + mLeft) + "mm;";
+    for (var i = 0; i < stickers.length; i += perPg) {
+      var chunk = stickers.slice(i, i + perPg);
+      var cells = chunk.map(function (st) {
+        if (shiftMode === "SINGLE") {
+          var one = st.s1 || st.s2;
+          var clsCss = colorOn ? (" " + getClassColorCls(one.cls)) : "";
+          return "<div class='desk-sticker" + clsCss + "'>" +
+            "<div class='st-top-meta'><span>" + esc(st.room) + "</span><span>" + esc(st.pos) + "</span></div>" +
+            "<div class='st-roll-giant'>" + esc(one.roll) + "</div>" +
+            "<div class='st-cls-strip'>कक्षा " + esc(one.cls) + (one.trade ? (" (" + App.shortTradeTag(one.trade) + ")") : "") + " • " + esc(dispDate) + "</div>" +
+          "</div>";
+        }
+        var c1Cls = (colorOn && st.s1) ? (" " + getClassColorCls(st.s1.cls)) : "";
+        var c2Cls = (colorOn && st.s2) ? (" " + getClassColorCls(st.s2.cls)) : "";
+        return "<div class='desk-sticker'>" +
+          "<div class='st-top-meta'><span>" + esc(st.room) + "</span><span>" + esc(st.pos) + "</span></div>" +
+          "<div class='st-dual-row s1" + c1Cls + "'><span class='st-dual-lbl'>☀️ प्रथम" + (st.s1 ? (" (Cl-" + esc(st.s1.cls) + ")") : "") + "</span><span>" + (st.s1 ? esc(st.s1.roll) : "—") + "</span></div>" +
+          "<div class='st-dual-row s2" + c2Cls + "'><span class='st-dual-lbl'>🌤️ द्वितीय" + (st.s2 ? (" (Cl-" + esc(st.s2.cls) + ")") : "") + "</span><span>" + (st.s2 ? esc(st.s2.roll) : "—") + "</span></div>" +
+        "</div>";
+      }).join("");
+
+      pages += "<div class='sticker-a4-page' style='" + padStyle + "'>" +
+        "<div class='sticker-grid" + (isCut ? " cut-mode" : "") + "' style='grid-template-columns:repeat(" + colsPerPg + ", minmax(0, 1fr));'>" +
+        cells + "</div></div>";
+    }
+    return pages;
+  }
+
+  function copyTextToClipboard(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        App.showToast(okMsg || "✅ कॉपी हो गया! अब WhatsApp में पेस्ट करें।");
+      }).catch(function () {
+        prompt("नीचे से पूरा टेक्स्ट कॉपी करें:", txt);
+      });
+    } else {
+      prompt("नीचे से पूरा टेक्स्ट कॉपी करें:", txt);
+    }
+  }
+
+  function copyWhatsappSeatingSummary() {
+    var dVal = ($("prDate") && $("prDate").value) || App.state.ui.prDate || "";
+    var shVal = ($("prShift") && $("prShift").value) || "प्रथम पारी";
+    var pat = ($("prPattern") && $("prPattern").value) || App.state.ui.defaultPattern || "VERTICAL_CONT";
+    var shifts = (shVal === "BOTH") ? ["प्रथम पारी", "द्वितीय पारी"] : [shVal];
+    var p = App.state.profile;
+    var lines = ["*" + (p.schoolHi || p.schoolEn) + "*", "*" + p.exam + " — बैठक व्यवस्था*", "📅 दिनांक: " + formatDisplayDate(dVal), ""];
+    shifts.forEach(function (sh) {
+      var al = App.allocateShiftSeating(dVal, sh, pat);
+      lines.push("*" + sh + "* (कुल छात्र: " + al.totalSeated + ", कक्ष: " + al.usedRoomsCount + ")");
+      al.roomsOut.forEach(function (rd) {
+        if (!rd.count) return;
+        var sum = rd.summaryRows.map(function (sr) { return "Cl-" + sr.cls + ": " + sr.range + " (" + sr.count + ")"; }).join(", ");
+        lines.push("• *" + rd.room.name + "* (" + rd.count + "): " + sum);
+      });
+      lines.push("");
+    });
+    copyTextToClipboard(lines.join("
+"), "📲 सीटिंग सारांश कॉपी हो गया — अब WhatsApp ग्रुप में पेस्ट करें!");
+  }
+
+  function copyWhatsappDutySummary() {
+    var dVal = App.state.ui.prDate || App.getUniqueExamDates()[0] || "";
+    var shVal = (App.state.ui.prShift === "द्वितीय पारी") ? "द्वितीय पारी" : "प्रथम पारी";
+    var al = App.allocateShiftSeating(dVal, shVal, App.state.ui.defaultPattern || "VERTICAL_CONT");
+    var duty = App.generateDutyRoster(al);
+    var p = App.state.profile;
+    var lines = ["*" + (p.schoolHi || p.schoolEn) + "*", "*वीक्षण ड्यूटी आदेश (" + p.exam + ")*", "📅 दिनांक: " + formatDisplayDate(dVal) + " • " + shVal, ""];
+    duty.roomAssignments.forEach(function (ra, i) {
+      lines.push((i + 1) + ". *" + ra.roomName + "* (" + ra.students + " छात्र): " + ra.invigilators.map(function (x) { return x.name; }).join(", "));
+    });
+    if (duty.relievers.length) {
+      lines.push("", "*रिलीवर:* " + duty.relievers.map(function (x) { return x.name; }).join(", "));
+    }
+    copyTextToClipboard(lines.join("
+"), "📲 वीक्षण ड्यूटी आदेश कॉपी हो गया — WhatsApp ग्रुप में पेस्ट करें!");
+  }
+
   function renderPrintOutput() {
     var dVal = $("prDate").value, shVal = $("prShift").value, pat = $("prPattern").value, fmt = $("prFormat").value;
     App.state.ui.prDate = dVal; App.state.ui.prDateLabel = $("prDateLabel").value;
@@ -2183,12 +2556,26 @@
     if ($("prAttachOutPass")) App.state.ui.prAttachOutPass = $("prAttachOutPass").checked ? "YES" : "NO";
     App.saveState(false);
 
+    if ($("prCompactGrid")) App.state.ui.prCompactGrid = $("prCompactGrid").value;
+    if ($("stPreset")) App.state.ui.stPreset = $("stPreset").value;
+    if ($("stShiftMode")) App.state.ui.stShiftMode = $("stShiftMode").value;
+    if ($("stColorOn")) App.state.ui.stColorOn = $("stColorOn").value;
+    if ($("stMarginTop")) App.state.ui.stMarginTop = parseFloat($("stMarginTop").value) || 0;
+    if ($("stMarginLeft")) App.state.ui.stMarginLeft = parseFloat($("stMarginLeft").value) || 0;
+    if ($("stCustomRows")) App.state.ui.stCustomRows = parseInt($("stCustomRows").value, 10) || 8;
+    if ($("stCustomCols")) App.state.ui.stCustomCols = parseInt($("stCustomCols").value, 10) || 3;
+
     var isAward = (fmt === "AWARD_LIST");
     var isRoomAtt = (fmt === "ROOM_ATTENDANCE");
     var isOutPass = (fmt === "OUTPASS_LOG");
+    var isCompactAll = (fmt === "COMPACT_ALL_ROOMS");
+    var isStickers = (fmt === "DESK_STICKERS");
     if ($("awardListControls")) $("awardListControls").style.display = isAward ? "flex" : "none";
     if ($("roomAttControls")) $("roomAttControls").style.display = isRoomAtt ? "flex" : "none";
     if ($("outPassControls")) $("outPassControls").style.display = isOutPass ? "flex" : "none";
+    if ($("compactAllControls")) $("compactAllControls").style.display = isCompactAll ? "flex" : "none";
+    if ($("deskStickerControls")) $("deskStickerControls").style.display = isStickers ? "flex" : "none";
+    if ($("stCustomBox")) $("stCustomBox").style.display = (isStickers && App.state.ui.stPreset === "CUSTOM") ? "block" : "none";
 
     if (isAward) {
       if ($("awClassSec") && !$("awClassSec").options.length) fillAwardClassSelector();
@@ -2217,7 +2604,7 @@
       return;
     }
 
-    var effectiveBoth = (shVal === "BOTH" || fmt === "ROOMS_COMBINED" || fmt === "SLIPS");
+    var effectiveBoth = (shVal === "BOTH" || fmt === "ROOMS_COMBINED" || fmt === "SLIPS" || (fmt === "DESK_STICKERS" && App.state.ui.stShiftMode === "BOTH"));
     var shifts = effectiveBoth ? ["प्रथम पारी", "द्वितीय पारी"] : [shVal];
     var allocs = shifts.map(function (sh) { return App.allocateShiftSeating(dVal, sh, pat); });
     var dispDate = formatDisplayDate(dVal);
@@ -2262,6 +2649,8 @@
     else if (fmt === "ROOM_ATTENDANCE") outHtml = allocs.map(function (al) { return buildRoomAttendanceHtml(al, dispDate); }).join("");
     else if (fmt === "OUTPASS_LOG") outHtml = buildOutPassLogHtml(allocs, dispDate);
     else if (fmt === "BUNDLE_SLIP") outHtml = allocs.map(function (al) { return buildBundleSlipsHtml(al, dispDate); }).join("");
+    else if (fmt === "COMPACT_ALL_ROOMS") outHtml = allocs.map(function (al) { return buildCompactAllRoomsHtml(al, dispDate); }).join("");
+    else if (fmt === "DESK_STICKERS") outHtml = buildDeskStickersHtml(allocs[0], allocs[1] || null, dispDate);
     else {
       var mastersHtml = allocs.map(function (al) { return buildMasterSheetHtml(al, dispDate); }).join("");
       var roomsHtml = allocs.length === 2
@@ -2297,7 +2686,7 @@
 
     return "<!DOCTYPE html><html lang='hi'><head><meta charset='UTF-8'/><meta name='viewport' content='width=device-width,initial-scale=1.0'/>" +
       "<title>A4 Print — Exam Seating & Award List</title>" + styleBlock +
-      "<style>body{background:#fff!important;padding:12px!important;}.print-bar{position:sticky;top:0;background:#0f294a;color:#fff;padding:10px;border-radius:8px;margin-bottom:12px;display:flex;gap:8px;justify-content:center;align-items:center;}@media print{.print-bar{display:none!important;}" + (App.state.ui.prFormat === "COMBINED_TT" ? "@page{size:A4 landscape;margin:7mm;}" : "") + "}</style></head><body>" +
+      "<style>body{background:#fff!important;padding:12px!important;}.print-bar{position:sticky;top:0;background:#0f294a;color:#fff;padding:10px;border-radius:8px;margin-bottom:12px;display:flex;gap:8px;justify-content:center;align-items:center;}@media print{.print-bar{display:none!important;}" + ((App.state.ui.prFormat === "COMBINED_TT" || App.state.ui.prFormat === "COMPACT_ALL_ROOMS") ? "@page{size:A4 landscape;margin:7mm;}" : "") + "}</style></head><body>" +
       "<div class='print-bar'><button onclick='window.print()' style='background:#15803d;color:#fff;padding:9px 18px;font-size:14px;border:none;border-radius:6px;cursor:pointer;font-weight:700;'>🖨️ Print / Save PDF (A4)</button>" +
       "<button onclick='window.close()' style='background:#e2e8f0;color:#0f172a;padding:9px 14px;font-size:13px;border:none;border-radius:6px;cursor:pointer;font-weight:700;'>बंद करें</button></div>" +
       body + (autoPrint ? "<script>window.onload=function(){setTimeout(function(){try{window.print();}catch(e){}},350);};<\/script>" : "") + "</body></html>";
@@ -2402,7 +2791,7 @@
 
   function shareOnWhatsapp() {
     var link = (window.location && /^https?:/i.test(window.location.href)) ? window.location.href : "";
-    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v5.5)*\n" +
+    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v6.0)*\n" +
       "✅ शाला दर्पण BGT.pdf, Roll List व Format 7A का सीधा सपोर्ट\n" +
       "✅ लाइव कक्ष प्रीव्यू (0 टकराव जाँच), पारी-वार Auto/Manual Room Skip व 1 A4 पर दोनों पारियों का कक्ष चार्ट\n" +
       "✅ मार्केट साइज/A4 अंक सूची, SR नं. सहित कक्ष उपस्थिति पत्रक, ब्लैंक आउट-पास रजिस्टर व 1–9 कैडर वीक्षण ड्यूटी आदेश\n" +
@@ -2647,6 +3036,13 @@
       App.state.roster = []; App.saveState(false); renderRosterTable();
     });
     on("rosterTableBody", "change", function (e) {
+      var cwsnIdx = e.target.getAttribute("data-rcwsn");
+      if (cwsnIdx !== null && App.state.roster[Number(cwsnIdx)]) {
+        App.state.roster[Number(cwsnIdx)].cwsn = Boolean(e.target.checked);
+        App.saveState(false); App.renderAll();
+        App.showToast("♿ दिव्यांग भूतल प्राथमिकता अपडेट हो गई!");
+        return;
+      }
       var rIdx = e.target.getAttribute("data-rnso");
       if (rIdx === null) return;
       var st = App.state.roster[Number(rIdx)];
@@ -2666,7 +3062,73 @@
     on("btnTtGroup68", "click", function () { App.state.ui.ttGroup = "6-8"; renderTimetableTab(); });
     on("btnTtGroup912", "click", function () { App.state.ui.ttGroup = "9-12"; renderTimetableTab(); });
     on("btnTtGroupAll", "click", function () { App.state.ui.ttGroup = "ALL"; renderTimetableTab(); });
-    on("btnTtModeUpload", "click", function () { App.state.ui.ttMode = "UPLOAD"; renderTimetableTab(); });
+    on("btnTtModeUpload", "click", function () {
+      var wasUpload = (App.state.ui.ttMode === "UPLOAD");
+      App.state.ui.ttMode = "UPLOAD";
+      renderTimetableTab();
+      if (wasUpload && $("ttFileInput")) $("ttFileInput").click();
+    });
+    on("btnTtTriggerUpload", "click", function () { if ($("ttFileInput")) $("ttFileInput").click(); });
+    on("btnTtCameraPhoto", "click", function () { if ($("ttCameraInput")) $("ttCameraInput").click(); });
+    on("ttCameraInput", "change", function (ev) {
+      var f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      var imgUrl = URL.createObjectURL(f);
+      if ($("ttPreviewPane")) {
+        $("ttPreviewPane").style.display = "block";
+        $("ttPreviewPane").innerHTML = "<div style='font-size:12px;font-weight:700;color:var(--green);'>📷 कैमरे से ली गई टाइम-टेबल फ़ोटो (ज़ूम करके नीचे मैन्युअल या AI पेस्ट से भरें):</div><img src='" + imgUrl + "' alt='Timetable Photo' />";
+      }
+      if ($("ttUploadStatus")) $("ttUploadStatus").textContent = "✅ फ़ोटो लोड हो गई! देखकर नीचे Option 2 से भरें या AI प्रॉम्प्ट से 10 सेकंड में बदलें।";
+      ev.target.value = "";
+    });
+    on("btnCopyTtAiPrompt", "click", function () {
+      var aiPrompt = "इस परीक्षा टाइम-टेबल की फ़ोटो को पढ़कर बिल्कुल इस CSV फॉर्मेट में लिख दो (पहली लाइन यही रहे, कोई अतिरिक्त व्याख्या मत लिखना):\nदिनांक,पारी,समय,कक्षा 6,कक्षा 7,कक्षा 8,कक्षा 9,कक्षा 10,कक्षा 11,कक्षा 12\nनियम: दिनांक DD.MM.YYYY में हो, पारी केवल 'प्रथम पारी' या 'द्वितीय पारी' लिखो, और जिस कक्षा का पेपर न हो उसे खाली छोड़ दो।";
+      copyTextToClipboard(aiPrompt, "📋 AI प्रॉम्प्ट कॉपी हो गया! अब फ़ोटो के साथ Gemini/ChatGPT में पेस्ट करें।");
+    });
+    on("btnApplyTtAiPaste", "click", function () {
+      var raw = ($("ttAiPasteBox") ? $("ttAiPasteBox").value : "").trim();
+      if (!raw) { App.showToast("कृपया पहले बॉक्स में टाइम-टेबल टेक्स्ट पेस्ट करें।"); return; }
+      var rows = App.Parsers.extractRowsFromAnyText(raw);
+      if (rows.length < 2) { App.showToast("⚠️ मान्य CSV/तालिका पंक्तियाँ नहीं मिलीं।"); return; }
+      var hdr = rows[0], dCol = -1, sCol = -1, tCol = -1, clsCols = [];
+      for (var c = 0; c < hdr.length; c++) {
+        var h = String(hdr[c] || "").trim();
+        if (h.indexOf("दिनांक") !== -1 || /date/i.test(h)) dCol = c;
+        if (h.indexOf("पारी") !== -1 || /shift/i.test(h)) sCol = c;
+        if (h.indexOf("समय") !== -1 || /time/i.test(h)) tCol = c;
+        var cm = h.match(/(?:कक्षा|class)\s*(12|11|10|9|8|7|6)/i);
+        if (cm) clsCols.push({ col: c, cls: cm[1] });
+      }
+      var extracted = [], noiseRe = /^(—|-|--|अवकाश|अंतराल|nil|none)$/i;
+      if (dCol !== -1 && clsCols.length > 0) {
+        for (var i = 1; i < rows.length; i++) {
+          var row = rows[i];
+          var dVal = App.Parsers.normalizeDate(row[dCol]);
+          var shVal = sCol !== -1 ? String(row[sCol] || "").trim() : "प्रथम पारी";
+          var tmVal = tCol !== -1 ? String(row[tCol] || "").trim() : "";
+          if (!dVal || /अवकाश|अंतराल/.test(shVal)) continue;
+          clsCols.forEach(function (cc) {
+            var sub = String(row[cc.col] || "").trim();
+            if (!sub || noiseRe.test(sub)) return;
+            extracted.push({ date: dVal, shift: shVal.indexOf("द्वितीय") !== -1 || shVal.indexOf("2") !== -1 ? "द्वितीय पारी" : "प्रथम पारी", time: tmVal, cls: cc.cls, subject: sub });
+          });
+        }
+      }
+      if (!extracted.length) { App.showToast("⚠️ पेस्ट किए टेक्स्ट से वैध तारीख़ व कक्षा नहीं निकली।"); return; }
+      if (!confirm("📋 पेस्ट सारांश: " + extracted.length + " प्रविष्टियाँ मिली हैं। क्या टाइम-टेबल अपडेट करें?")) return;
+      if (App.pushUndoSnapshot) App.pushUndoSnapshot("AI पेस्ट टाइम-टेबल से पूर्व");
+      var mode = $("ttReplaceMode") ? $("ttReplaceMode").value : "REPLACE_SCOPE";
+      var scope = $("ttFileScope") ? $("ttFileScope").value : "ALL";
+      if (mode === "REPLACE_SCOPE") {
+        if (scope === "6-8") App.state.timetable = App.state.timetable.filter(function (x) { return ["6", "7", "8"].indexOf(String(x.cls)) === -1; });
+        else if (scope === "9-12") App.state.timetable = App.state.timetable.filter(function (x) { return ["9", "10", "11", "12"].indexOf(String(x.cls)) === -1; });
+        else App.state.timetable = [];
+      }
+      extracted.forEach(function (it) { App.state.timetable.push(it); });
+      App.sortTimetableData(); App.saveState(false); App.renderAll();
+      $("ttAiPasteBox").value = "";
+      App.showToast("✅ " + extracted.length + " टाइम-टेबल प्रविष्टियाँ 100% सटीक जुड़ गईं!");
+    });
     on("btnTtModeManual", "click", function () { App.state.ui.ttMode = "MANUAL"; renderTimetableTab(); });
     on("ttFileInput", "change", App.Parsers.handleTimetableFile);
     on("mTtClass", "change", function () {
@@ -2769,9 +3231,22 @@
     });
 
     on("rmSeatMapDetails", "toggle", function () {
-      App.state.ui.rmRoomMapOpen = Boolean(this.open);
+      if (window.innerWidth && window.innerWidth <= 768) App.state.ui.rmRoomMapOpenMob = Boolean(this.open);
+      else App.state.ui.rmRoomMapOpen = Boolean(this.open);
       App.saveState(false);
     });
+    on("rmAnnualSameTime", "change", function () {
+      App.state.ui.annualSameTimeGroup = Boolean(this.checked);
+      App.saveState(false); renderRoomsTab();
+    });
+    on("dashRollSearch", "input", renderDashRollFinder);
+    on("dashRollDate", "change", renderDashRollFinder);
+    on("btnRmPatternVisual", "click", function () { openPatternVisualModal("rmDefaultPattern"); });
+    on("btnPrPatternVisual", "click", function () { openPatternVisualModal("prPattern"); });
+    on("btnClosePatternVisual", "click", function () { if ($("patternVisualModal")) $("patternVisualModal").style.display = "none"; });
+    on("patternVisualModal", "click", function (e) { if (e.target === this) this.style.display = "none"; });
+    on("btnPrCopyWa", "click", copyWhatsappSeatingSummary);
+    on("btnDutyCopyWa", "click", copyWhatsappDutySummary);
 
     function markCustomPresetAndRefresh() {
       App.state.ui.rmPresetMode = "CUSTOM";
@@ -2845,6 +3320,19 @@
         return;
       }
 
+      var sCntIdx = e.target.getAttribute("data-rslotcnt"), sClsKey = e.target.getAttribute("data-cls");
+      if (sCntIdx !== null && sClsKey) {
+        var rmCnt = App.state.rooms[Number(sCntIdx)];
+        if (rmCnt && dVal) {
+          var cfgC = App.getRoomSlotConfig(dVal, shVal, rmCnt);
+          var pcMap = Object.assign({}, cfgC.pairCounts || {});
+          var numV = Math.max(0, parseInt(e.target.value, 10) || 0);
+          if (numV > 0) pcMap[sClsKey] = numV; else delete pcMap[sClsKey];
+          App.setRoomSlotConfig(dVal, shVal, rmCnt.name, { mode: "MANUAL_COUNT", pairCounts: pcMap });
+          App.saveState(false); renderRoomsTab();
+        }
+        return;
+      }
       var sPairIdx = e.target.getAttribute("data-rslotpair");
       if (sPairIdx !== null) {
         var rmP = App.state.rooms[Number(sPairIdx)];
@@ -3102,13 +3590,134 @@
     });
 
     on("btnCloseSeatTap", "click", function () { if ($("seatTapInspector")) $("seatTapInspector").style.display = "none"; });
-    on("btnCloseSeatZoom", "click", function () { if ($("seatZoomModal")) $("seatZoomModal").style.display = "none"; });
+    on("btnCloseSeatZoom", "click", function () { if ($("seatZoomModal")) $("seatZoomModal").style.display = "none"; zoomSwapState = null; });
+
+    // Delegated handlers for v6.0 X-Ray jump, Visual Pattern pick & Safe Zoom Swap
+    document.addEventListener("click", function (e) {
+      var xRow = e.target.closest ? e.target.closest("[data-xray-date]") : null;
+      if (xRow) {
+        App.state.ui.prDate = xRow.getAttribute("data-xray-date");
+        App.state.ui.rmCheckShift = xRow.getAttribute("data-xray-shift");
+        App.saveState(false);
+        App.switchTab("rooms");
+        return;
+      }
+      var pCard = e.target.closest ? e.target.closest("[data-pick-pat]") : null;
+      if (pCard) {
+        var pv = pCard.getAttribute("data-pick-pat");
+        App.state.ui.defaultPattern = pv;
+        App.state.ui.prPattern = pv;
+        if ($("rmDefaultPattern")) $("rmDefaultPattern").value = pv;
+        if ($("prPattern")) $("prPattern").value = pv;
+        if ($("patternVisualModal")) $("patternVisualModal").style.display = "none";
+        App.saveState(false);
+        App.renderAll();
+        App.showToast("✅ सीटिंग पैटर्न अपडेट हो गया!");
+        return;
+      }
+      if (zoomSwapState) {
+        if (e.target && e.target.id === "btnZoomSaveSwap") {
+          var zsS = zoomSwapState;
+          if (App.pushUndoSnapshot) App.pushUndoSnapshot(zsS.rd.room.name + " लाइन/सीट बदलाव से पूर्व");
+          App.setRoomSwapData(zsS.alloc.date, zsS.alloc.shiftName, zsS.rd.room.name, { sig: zsS.rd.matrixSig, ops: zsS.ops.slice() });
+          App.saveState(false);
+          if ($("seatZoomModal")) $("seatZoomModal").style.display = "none";
+          zoomSwapState = null;
+          App.renderAll();
+          App.showToast("✅ कक्ष के अंदर का नया क्रम सुरक्षित लॉक हो गया!");
+          return;
+        }
+        if (e.target && e.target.id === "btnZoomResetSwap") {
+          var zsR = zoomSwapState;
+          App.setRoomSwapData(zsR.alloc.date, zsR.alloc.shiftName, zsR.rd.room.name, null);
+          App.saveState(false);
+          if ($("seatZoomModal")) $("seatZoomModal").style.display = "none";
+          zoomSwapState = null;
+          App.renderAll();
+          App.showToast("↩️ यह कक्ष वापस ऑटो क्रम पर आ गया!");
+          return;
+        }
+        var zCol = e.target.closest ? e.target.closest("th[data-zcol]") : null;
+        if (zCol) {
+          var ci = Number(zCol.getAttribute("data-zcol"));
+          if (zoomSwapState.selType === "COL" && zoomSwapState.selC !== ci) {
+            var c1 = zoomSwapState.selC, c2 = ci;
+            var resC = App.applyRoomSwapsToMatrix(zoomSwapState.matrix, zoomSwapState.colLabels, zoomSwapState.rd.rows, zoomSwapState.rd.cols, { ops: [{ type: "COL", c1: c1, c2: c2 }] });
+            zoomSwapState.matrix = resC.matrix; zoomSwapState.colLabels = resC.colLabels;
+            zoomSwapState.ops.push({ type: "COL", c1: c1, c2: c2 });
+            zoomSwapState.selType = null; zoomSwapState.selC = -1;
+          } else {
+            zoomSwapState.selType = "COL"; zoomSwapState.selC = ci; zoomSwapState.selR = -1;
+          }
+          renderZoomModalBody();
+          return;
+        }
+        var zCell = e.target.closest ? e.target.closest("td[data-zr]") : null;
+        if (zCell) {
+          var rr = Number(zCell.getAttribute("data-zr")), cc = Number(zCell.getAttribute("data-zc"));
+          if (zoomSwapState.selType === "SEAT" && (zoomSwapState.selR !== rr || zoomSwapState.selC !== cc)) {
+            var opS = { type: "SEAT", r1: zoomSwapState.selR, c1: zoomSwapState.selC, r2: rr, c2: cc };
+            var resS = App.applyRoomSwapsToMatrix(zoomSwapState.matrix, zoomSwapState.colLabels, zoomSwapState.rd.rows, zoomSwapState.rd.cols, { ops: [opS] });
+            zoomSwapState.matrix = resS.matrix; zoomSwapState.colLabels = resS.colLabels;
+            zoomSwapState.ops.push(opS);
+            zoomSwapState.selType = null; zoomSwapState.selR = -1; zoomSwapState.selC = -1;
+          } else {
+            zoomSwapState.selType = "SEAT"; zoomSwapState.selR = rr; zoomSwapState.selC = cc;
+          }
+          renderZoomModalBody();
+          return;
+        }
+      }
+    });
+
+    // Desktop HTML5 Drag & Drop support inside Zoom Modal
+    var dragPayload = null;
+    document.addEventListener("dragstart", function (e) {
+      if (!zoomSwapState) return;
+      var zCol = e.target.closest ? e.target.closest("th[data-zcol]") : null;
+      if (zCol) { dragPayload = { type: "COL", c: Number(zCol.getAttribute("data-zcol")) }; return; }
+      var zCell = e.target.closest ? e.target.closest("td[data-zr]") : null;
+      if (zCell) { dragPayload = { type: "SEAT", r: Number(zCell.getAttribute("data-zr")), c: Number(zCell.getAttribute("data-zc")) }; }
+    });
+    document.addEventListener("dragover", function (e) {
+      if (!zoomSwapState || !dragPayload) return;
+      if (e.target.closest && (e.target.closest("th[data-zcol]") || e.target.closest("td[data-zr]"))) e.preventDefault();
+    });
+    document.addEventListener("drop", function (e) {
+      if (!zoomSwapState || !dragPayload) return;
+      var zCol = e.target.closest ? e.target.closest("th[data-zcol]") : null;
+      if (zCol && dragPayload.type === "COL") {
+        e.preventDefault();
+        var c2 = Number(zCol.getAttribute("data-zcol"));
+        if (dragPayload.c !== c2) {
+          var op1 = { type: "COL", c1: dragPayload.c, c2: c2 };
+          var res1 = App.applyRoomSwapsToMatrix(zoomSwapState.matrix, zoomSwapState.colLabels, zoomSwapState.rd.rows, zoomSwapState.rd.cols, { ops: [op1] });
+          zoomSwapState.matrix = res1.matrix; zoomSwapState.colLabels = res1.colLabels;
+          zoomSwapState.ops.push(op1);
+          renderZoomModalBody();
+        }
+        dragPayload = null; return;
+      }
+      var zCell = e.target.closest ? e.target.closest("td[data-zr]") : null;
+      if (zCell && dragPayload.type === "SEAT") {
+        e.preventDefault();
+        var r2 = Number(zCell.getAttribute("data-zr")), c2s = Number(zCell.getAttribute("data-zc"));
+        if (dragPayload.r !== r2 || dragPayload.c !== c2s) {
+          var op2 = { type: "SEAT", r1: dragPayload.r, c1: dragPayload.c, r2: r2, c2: c2s };
+          var res2 = App.applyRoomSwapsToMatrix(zoomSwapState.matrix, zoomSwapState.colLabels, zoomSwapState.rd.rows, zoomSwapState.rd.cols, { ops: [op2] });
+          zoomSwapState.matrix = res2.matrix; zoomSwapState.colLabels = res2.colLabels;
+          zoomSwapState.ops.push(op2);
+          renderZoomModalBody();
+        }
+        dragPayload = null;
+      }
+    });
     on("seatZoomModal", "click", function (e) { if (e.target === this) this.style.display = "none"; });
 
     // Tab 6: Print Center, Live Room Preview Toggle, Out-Pass & Award List
     ["prDate", "prDateLabel", "prShift", "prPattern", "prFormat", "prRoomPageBreak", "prShowClassTag", "prLogoMode",
      "prOutPassMode", "prAttachOutPass",
-     "awClassSec", "awLayout", "awExamType", "awMarksCols", "awShowFather"].forEach(function (id) {
+     "awClassSec", "awLayout", "awExamType", "awMarksCols", "awShowFather", "prCompactGrid", "stPreset", "stShiftMode", "stColorOn", "stMarginTop", "stMarginLeft", "stCustomRows", "stCustomCols"].forEach(function (id) {
       on(id, "change", renderPrintOutput);
       if (id === "prDateLabel") on(id, "input", renderPrintOutput);
     });
