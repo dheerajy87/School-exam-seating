@@ -27,6 +27,8 @@
     if (tabId === "rooms") renderRoomsTab();
     if (tabId === "print") { fillPrintSelectors(); renderPrintOutput(); }
     if (tabId === "duty") renderDutyTab();
+    if ($("btnTopHomeBack")) $("btnTopHomeBack").style.display = (tabId === "instructions") ? "none" : "inline-flex";
+    if ($("advMenuPop")) $("advMenuPop").style.display = "none";
     window.scrollTo(0, 0);
   };
 
@@ -42,7 +44,7 @@
     if ($("iframePrintNotice")) $("iframePrintNotice").style.display = inIframe ? "block" : "none";
     if ($("healthCheckBox")) {
       $("healthCheckBox").innerHTML =
-        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v6.0): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
+        "✅ 5-फ़ाइल मॉड्यूलर जाँच (v6.5): <strong>" + tabs + "/7 टैब्स सक्रिय</strong> | " +
         "Save स्टोरेज: <strong>" + (storageOk ? "सक्रिय" : "सीमित") + "</strong> | " +
         "Print इंजन: <strong>14 A4 प्रपत्र + लाइव प्रीव्यू Ready" + (inIframe ? " (Iframe Popup)" : "") + "</strong> | " +
         "Hybrid रीडर: PDF " + (pdfReady ? "✅" : "⏳") + " • Excel " + (xlsxReady ? "✅" : "⏳");
@@ -56,7 +58,7 @@
   function renderHeaderAndDash() {
     var p = App.state.profile;
     $("hdrSchool").textContent = p.schoolHi || p.schoolEn || "नया विद्यालय (प्रोफ़ाइल / BGT भरें)";
-    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v6.0)";
+    $("hdrSub").textContent = [p.exam, p.block ? ("ब्लॉक: " + p.block) : "", p.district ? ("जिला: " + p.district) : "", p.nic ? ("NIC: " + p.nic) : ""].filter(Boolean).join(" • ") || "स्टेट-लेवल यूनिवर्सल मॉड्यूलर परीक्षा प्रणाली (v6.5)";
 
     var built = App.buildActiveStudentPools();
     var totActive = 0, totNso = 0;
@@ -71,6 +73,8 @@
       "<div class='stat-card'><b>" + totNso + "</b><span>NSO छात्र (स्वतः अलग)</span></div>" +
       "<div class='stat-card'><b>" + App.state.rooms.length + " (" + cap + " सीटें)</b><span>कुल कक्ष क्षमता (प्रति पारी)</span></div>" +
       "<div class='stat-card'><b>" + App.state.staff.length + "</b><span>पंजीकृत स्टाफ़ (वीक्षण)</span></div>";
+
+    renderQuickStartHub(totActive, totNso, cap);
 
     // v6.0 Fill 1-Second Roll Finder dates
     var rdSel = $("dashRollDate");
@@ -110,6 +114,575 @@
           }).join("") +
         "</tbody></table></div>";
       }
+    }
+  }
+
+
+  // =========================================================================
+  // [v6.1 3-STEP QUICK START HUB & AUTO BEST SEATING PLANS RENDERER]
+  // =========================================================================
+  function renderQuickStartHub(totActive, totNso, cap) {
+    var s1 = $("qsStatus1"), m1 = $("qsMeta1"), c1 = $("qsCard1");
+    var s2 = $("qsStatus2"), m2 = $("qsMeta2"), c2 = $("qsCard2");
+    var s3 = $("qsStatus3"), m3 = $("qsMeta3"), c3 = $("qsCard3");
+    if (!s1 || !s2 || !s3) return;
+
+    // Card 1: Students
+    if (totActive > 0) {
+      s1.className = "qs-status-pill";
+      s1.textContent = "✅ " + totActive + " छात्र तैयार (100% सिंक)";
+      if (c1) c1.classList.add("ready");
+      if (m1) m1.textContent = "कक्षा 6–12 सक्रिय • NSO (" + totNso + ") स्वतः पृथक • रोल लिस्ट: " + (App.state.roster ? App.state.roster.length : 0);
+    } else {
+      s1.className = "qs-status-pill pending";
+      s1.textContent = "⚠️ छात्र डेटा अपलोड बाकी";
+      if (c1) c1.classList.remove("ready");
+    }
+
+    // Card 2: Timetable
+    var uDates = App.getUniqueExamDates();
+    if (uDates.length > 0) {
+      s2.className = "qs-status-pill";
+      s2.textContent = "✅ " + uDates.length + " परीक्षा तिथियाँ तैयार";
+      if (c2) c2.classList.add("ready");
+      if (m2) m2.textContent = App.formatShortDate(uDates[0]) + " से " + App.formatShortDate(uDates[uDates.length - 1]) + " • प्रथम व द्वितीय पारी (6–12)";
+    } else {
+      s2.className = "qs-status-pill pending";
+      s2.textContent = "⚠️ टाइम-टेबल अपलोड बाकी";
+      if (c2) c2.classList.remove("ready");
+    }
+
+    // Card 3: Rooms
+    var rLen = App.state.rooms ? App.state.rooms.length : 0;
+    if (rLen > 0) {
+      s3.className = "qs-status-pill";
+      s3.textContent = "✅ " + rLen + " कक्ष (" + cap + " सीटें) तैयार";
+      if (c3) c3.classList.add("ready");
+      if (m3) m3.textContent = "कमरे और क्षमता विवरण (1 बार सेटअप • Auto-Flex सक्रिय)";
+    } else {
+      s3.className = "qs-status-pill pending";
+      s3.textContent = "⚠️ कक्ष क्षमता सेटअप बाकी";
+      if (c3) c3.classList.remove("ready");
+    }
+
+    // Fill Quick Start Plan Date selector
+    var pdSel = $("qsPlanDate");
+    if (pdSel) {
+      var prevD = pdSel.value || App.state.ui.prDate || uDates[0] || "";
+      pdSel.innerHTML = uDates.map(function (d) {
+        return "<option value='" + esc(d) + "'>" + esc(App.formatShortDate(d)) + "</option>";
+      }).join("") || "<option value=''>No Dates</option>";
+      if (uDates.indexOf(prevD) !== -1) pdSel.value = prevD;
+      else if (uDates.length) pdSel.value = uDates[0];
+    }
+
+    renderQuickStartPlans();
+  }
+
+  function renderQuickStartPlans() {
+    var grid = $("qsPlansGrid");
+    if (!grid) return;
+    var dVal = ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || App.getUniqueExamDates()[0] || "";
+    if (!dVal) {
+      grid.innerHTML = "<div class='hint'>टाइम-टेबल और छात्र डेटा अपलोड करते ही यहाँ 3 तैयार सीटिंग प्लान दिखेंगे।</div>";
+      return;
+    }
+
+    var savedPreset = App.state.ui.rmPresetMode;
+    var planDefs = [
+      {
+        key: "AUTO_SMART",
+        title: "⭐ प्लान A (सर्वोत्तम — अनुशंसित)",
+        sub: "कम से कम कमरे व स्टाफ़ बचत • 2-ट्रैक सम–विषम • Auto-Flex सक्रिय",
+        recommended: true,
+        btnText: "✅ चुनें और प्रिंट करें"
+      },
+      {
+        key: "CLEAN_SPLIT",
+        title: "⚖️ प्लान B (समान बंटवारा)",
+        sub: "सभी सक्रिय कमरों में बराबर छात्र • प्रति कक्ष कम कक्षाएँ व खुला माहौल",
+        recommended: false,
+        btnText: "चुनें और प्रिंट करें"
+      },
+      {
+        key: "ZERO_CONFLICT",
+        title: "🛡️ प्लान C (100% शून्य टकराव)",
+        sub: "नकल-मुक्त सर्वोच्च प्राथमिकता • बड़ी कक्षा होने पर स्वतः +1 कक्ष",
+        recommended: false,
+        btnText: "चुनें और प्रिंट करें"
+      }
+    ];
+
+    var cardsHtml = planDefs.map(function (pd) {
+      App.state.ui.rmPresetMode = pd.key;
+      var al1 = App.allocateShiftSeating(dVal, "प्रथम पारी", "VERTICAL_CONT");
+      var al2 = App.allocateShiftSeating(dVal, "द्वितीय पारी", "VERTICAL_CONT");
+      var maxRooms = Math.max(al1.usedRoomsCount || 0, al2.usedRoomsCount || 0);
+      var totConf = (al1.totalConflicts || 0) + (al2.totalConflicts || 0);
+      var confBadge = totConf === 0 ? "✅ 0 टकराव" : ("⚠️ " + totConf + " टकराव");
+
+      return "<div class='qs-plan-card" + (pd.recommended ? " recommended" : "") + "'>" +
+        "<div class='qs-plan-title'>" + esc(pd.title) + "</div>" +
+        "<div class='qs-plan-stats'>" + maxRooms + " कक्ष • " + confBadge + "</div>" +
+        "<div class='qs-plan-detail'>" +
+          "<strong>प्रथम पारी:</strong> " + al1.totalSeated + " छात्र (" + al1.usedRoomsCount + " कक्ष) | " +
+          "<strong>द्वितीय पारी:</strong> " + al2.totalSeated + " छात्र (" + al2.usedRoomsCount + " कक्ष)<br/>" +
+          esc(pd.sub) +
+        "</div>" +
+        "<div class='qs-plan-btn-row'>" +
+          "<button type='button' class='btn-sec' data-qs-preview-plan='" + pd.key + "'>👁️ प्रीव्यू देखें</button>" +
+          "<button type='button' class='" + (pd.recommended ? "btn-ok" : "btn-sec") + "' data-qs-apply-plan='" + pd.key + "'>" + esc(pd.btnText) + "</button>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    App.state.ui.rmPresetMode = savedPreset;
+    grid.innerHTML = cardsHtml;
+  }
+
+
+  // =========================================================================
+  // [v6.3 VOICE & SMART TEXT COMMAND ENGINE + INLINE PLAN PREVIEW]
+  // =========================================================================
+  var qsPreviewPlanKey = "AUTO_SMART";
+  var activeSpeechRec = null;
+
+  function openQuickStartPlanPreview(planKey) {
+    qsPreviewPlanKey = planKey || "AUTO_SMART";
+    var drawer = $("qsPlanPreviewDrawer");
+    var titleEl = $("qsPlanPreviewTitle");
+    if (!drawer) return;
+    var dVal = ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || App.getUniqueExamDates()[0] || "";
+    var shVal = ($("qsPlanShift") && $("qsPlanShift").value) || "प्रथम पारी";
+    var savedP = App.state.ui.rmPresetMode;
+    App.state.ui.rmPresetMode = qsPreviewPlanKey;
+    var alloc = App.allocateShiftSeating(dVal, shVal, "VERTICAL_CONT");
+    App.state.ui.rmPresetMode = savedP;
+
+    var pNames = { AUTO_SMART: "प्लान A (सर्वोत्तम)", CLEAN_SPLIT: "प्लान B (समान बंटवारा)", ZERO_CONFLICT: "प्लान C (100% शून्य टकराव)" };
+    if (titleEl) {
+      titleEl.textContent = "👁️ " + (pNames[qsPreviewPlanKey] || qsPreviewPlanKey) + " — " + App.formatShortDate(dVal) + " • " + shVal +
+        " (" + alloc.usedRoomsCount + " कक्ष • " + alloc.totalSeated + "/" + alloc.totalEligible + " छात्र • " + alloc.totalConflicts + " टकराव)";
+    }
+    drawer.style.display = "block";
+    renderLiveSeatMap("qsPlanPreviewHost", alloc);
+    if (drawer.scrollIntoView) drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function showVoiceFeedback(msg, isWarn) {
+    var fb = $("qsVoiceFeedback");
+    if (!fb) return;
+    fb.style.display = "block";
+    fb.style.background = isWarn ? "var(--amber-soft)" : "var(--green-soft)";
+    fb.style.borderColor = isWarn ? "#f59e0b" : "#86efac";
+    fb.style.color = isWarn ? "var(--amber)" : "var(--primary-dark)";
+    fb.innerHTML = msg;
+  }
+
+  // v6.4 Hindi/Devanagari/English Number & Phrase Normalizer (100% Offline, Zero-API)
+  function normalizeVoiceText(str) {
+    var s = String(str || "").trim();
+    // Convert Devanagari digits ०-९ to 0-9
+    var devDigits = "०१२३४५६७८९";
+    for (var i = 0; i < 10; i++) {
+      s = s.split(devDigits[i]).join(String(i));
+    }
+    var low = s.toLowerCase();
+    // Normalize common Hindi/Hinglish/English spoken number words
+    var wordMap = [
+      ["बारहवीं", "12"], ["बारह", "12"], ["twelve", "12"], ["12th", "12"], ["12वीं", "12"],
+      ["ग्यारहवीं", "11"], ["ग्यारह", "11"], ["eleven", "11"], ["11th", "11"], ["11वीं", "11"],
+      ["दसवीं", "10"], ["दस", "10"], ["ten", "10"], ["10th", "10"], ["10वीं", "10"],
+      ["नौवीं", "9"], ["नवमी", "9"], ["नौ", "9"], ["नंबर नौ", "9"], ["nine", "9"], ["9th", "9"], ["9वीं", "9"],
+      ["आठवीं", "8"], ["आठ", "8"], ["eight", "8"], ["8th", "8"], ["8वीं", "8"],
+      ["सातवीं", "7"], ["सात", "7"], ["seven", "7"], ["7th", "7"], ["7वीं", "7"],
+      ["छठी", "6"], ["छह", "6"], ["छ:", "6"], ["six", "6"], ["6th", "6"], ["6वीं", "6"],
+      ["पांचवां", "5"], ["पाँच", "5"], ["पांच", "5"], ["five", "5"],
+      ["चौथा", "4"], ["चार", "4"], ["four", "4"],
+      ["तीसरा", "3"], ["तीन", "3"], ["three", "3"],
+      ["दूसरा", "2"], ["दो", "2"], ["two", "2"],
+      ["पहला", "1"], ["एक", "1"], ["one", "1"]
+    ];
+    wordMap.forEach(function (pair) {
+      low = low.replace(new RegExp("(^|[\\s,.-])" + pair[0] + "(?=$|[\\s,.-])", "g"), "$1" + pair[1]);
+    });
+    return low;
+  }
+
+  function findRoomByNumber(rNum) {
+    return App.state.rooms.find(function (rm) {
+      var m = String(rm.name || "").match(/(\d+)/);
+      return m && parseInt(m[1], 10) === rNum;
+    }) || null;
+  }
+
+  function executeSingleClause(clauseRaw, ctx) {
+    var low = normalizeVoiceText(clauseRaw);
+    if (!low) return null;
+    var dVal = ctx.dateVal, shVal = ctx.shiftName;
+
+    // 1. Undo / Revert
+    if (/(?:undo|वापस|रद्द|पिछला|pehle jaisa|पहले जैसा|गलत हो गया)/.test(low) && !/ऑटो|auto/.test(low)) {
+      App.undoLastAction();
+      return { ok: true, msg: "↩️ पिछला बदलाव सफलतापूर्वक वापस ले लिया गया।", handled: true };
+    }
+
+    // 2. Shift Switch ("दूसरी पारी दिखाओ", "शाम की पारी", "1st shift")
+    if (/(?:दूसरी|द्वितीय|शाम|दोपहर|second|2nd|dusri|shaam).*(?:पारी|शिफ्ट|shift|दिखा|खोल|चुन|करो)/.test(low) || /^(?:दूसरी पारी|द्वितीय पारी|dusri pari|second shift)$/.test(low)) {
+      ctx.shiftName = "द्वितीय पारी";
+      if ($("qsPlanShift")) $("qsPlanShift").value = "द्वितीय पारी";
+      App.state.ui.rmCheckShift = "द्वितीय पारी";
+      return { ok: true, msg: "🌤️ <strong>द्वितीय पारी</strong> सक्रिय कर दी गई है।", refreshPreview: true };
+    }
+    if (/(?:पहली|प्रथम|सुबह|first|1st|pehli|subah).*(?:पारी|शिफ्ट|shift|दिखा|खोल|चुन|करो)/.test(low) || /^(?:पहली पारी|प्रथम पारी|pehli pari|first shift)$/.test(low)) {
+      ctx.shiftName = "प्रथम पारी";
+      if ($("qsPlanShift")) $("qsPlanShift").value = "प्रथम पारी";
+      App.state.ui.rmCheckShift = "प्रथम पारी";
+      return { ok: true, msg: "☀️ <strong>प्रथम पारी</strong> सक्रिय कर दी गई है।", refreshPreview: true };
+    }
+
+    // 3. Next / Previous / Specific Date Switch
+    if (/(?:अगली|next|agli)\s*(?:तारीख|तारीख़|दिन|date|day)/.test(low)) {
+      var uD1 = App.getUniqueExamDates();
+      var ci1 = uD1.indexOf(dVal);
+      if (uD1.length && ci1 < uD1.length - 1) {
+        ctx.dateVal = uD1[ci1 + 1];
+        App.state.ui.prDate = ctx.dateVal;
+        if ($("qsPlanDate")) $("qsPlanDate").value = ctx.dateVal;
+        return { ok: true, msg: "📅 अगली परीक्षा तिथि <strong>" + esc(App.formatShortDate(ctx.dateVal)) + "</strong> चुनी गई।", refreshPreview: true };
+      }
+    }
+    if (/(?:पिछली|prev|pichli)\s*(?:तारीख|तारीख़|दिन|date|day)/.test(low)) {
+      var uD2 = App.getUniqueExamDates();
+      var ci2 = uD2.indexOf(dVal);
+      if (uD2.length && ci2 > 0) {
+        ctx.dateVal = uD2[ci2 - 1];
+        App.state.ui.prDate = ctx.dateVal;
+        if ($("qsPlanDate")) $("qsPlanDate").value = ctx.dateVal;
+        return { ok: true, msg: "📅 पिछली परीक्षा तिथि <strong>" + esc(App.formatShortDate(ctx.dateVal)) + "</strong> चुनी गई।", refreshPreview: true };
+      }
+    }
+
+    // 4. Roll / Student Finder ("रोल 1045", "1045 कहाँ बैठा है", "खोजो 612")
+    var mRoll = low.match(/(?:रोल|roll|खोजो|find|search|कहाँ बैठा|kahan baitha|कहां बैठा)[\s:.#-]*([a-z0-9]+)/i) ||
+                low.match(/\b(\d{3,6})\b.*(?:कहाँ|कहां|kahan|कक्ष|कमरा|room|seat|सीट)/i);
+    if (mRoll && mRoll[1] && /\d/.test(mRoll[1])) {
+      var hits = App.findStudentSeat ? App.findStudentSeat(mRoll[1], dVal, "") : [];
+      if (hits.length) {
+        var h0 = hits[0];
+        return { ok: true, msg: "🔎 <strong>रोल नं. " + esc(h0.roll) + "</strong> (कक्षा " + esc(h0.cls) + "-" + esc(h0.sec) + (h0.name ? (" • " + esc(h0.name)) : "") + ") → <strong>" + esc(h0.roomName) + "</strong> (Line " + h0.line + ", Row " + h0.row + " • " + esc(h0.shift) + ")" };
+      }
+      return { ok: false, msg: "⚠️ दिनांक " + esc(App.formatShortDate(dVal)) + " में रोल <strong>" + esc(mRoll[1]) + "</strong> नहीं मिला।" };
+    }
+
+    // 5. Reset All Rooms to Auto ("सभी कमरे चालू", "सब वापस ऑटो", "reset auto")
+    if (/(?:सभी|सब|all|sabhi|sab)\s*(?:कमरे|कक्ष|rooms?)\s*(?:चालू|खोल|ऑटो|open|auto|on)|(?:वापस ऑटो|reset auto)/.test(low)) {
+      App.resetSlotConfigToAuto(dVal, "प्रथम पारी");
+      App.resetSlotConfigToAuto(dVal, "द्वितीय पारी");
+      return { ok: true, changed: true, msg: "🔓 दोनों पारियों के सभी कक्ष वापस ऑटो मोड पर चालू कर दिए गए हैं।" };
+    }
+
+    // 6. Add New Room ("नया कमरा 35 सीट का जोड़ो", "add room 40")
+    if (/(?:नया|naya|new|add|जोड़ो|jodo).*(?:कमरा|कक्ष|हॉल|room|hall)|(?:कमरा|कक्ष|हॉल|room|hall).*(?:जोड़ो|jodo|बनाओ|add)/.test(low)) {
+      var capM = low.match(/(\d{2,3})/);
+      var newSeats = capM ? Math.max(10, Math.min(150, parseInt(capM[1], 10))) : 35;
+      var agNew = App.suggestAutoGrid(newSeats);
+      var rCount = App.state.rooms.length + 1;
+      var newName = "Room No. " + String(rCount).padStart(2, "0");
+      App.state.rooms.push({
+        name: newName, wing: newSeats >= 50 ? "Hall" : "Main",
+        rows: agNew.rows, cols: agNew.cols, maxSeats: newSeats,
+        mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO", benchType: "SINGLE", floor: "GROUND"
+      });
+      return { ok: true, changed: true, msg: "➕ नया कक्ष <strong>" + esc(newName) + " (" + newSeats + " सीटें)</strong> जोड़ा गया।" };
+    }
+
+    // 7. Split Big Hall into A/B ("हॉल 5 बाँटो", "room 5 split")
+    var mSplit = low.match(/(?:कमरा|कक्ष|हॉल|room|hall)\s*(?:नं\.?|नंबर|no\.?)?\s*(\d+).*(?:बाँटो|बांटो|split|दो भाग|a\/b|टुकड़े)/i);
+    if (mSplit) {
+      var spNum = parseInt(mSplit[1], 10);
+      var spIdx = App.state.rooms.findIndex(function (rm) {
+        var m = String(rm.name || "").match(/(\d+)/);
+        return m && parseInt(m[1], 10) === spNum;
+      });
+      if (spIdx !== -1) {
+        var rmSp = App.state.rooms[spIdx];
+        var capSp = parseInt(rmSp.maxSeats, 10) || (rmSp.rows * rmSp.cols) || 60;
+        var capA = Math.ceil(capSp / 2), capB = Math.floor(capSp / 2);
+        var gA = App.suggestAutoGrid(capA), gB = App.suggestAutoGrid(capB);
+        var baseNm = String(rmSp.name || "Hall").replace(/\s*\(भाग\s*[AB]\)\s*$/i, "").trim();
+        var partA = Object.assign(App.deepClone(rmSp), { name: baseNm + " (भाग A)", maxSeats: capA, rows: gA.rows, cols: gA.cols, invigCount: "1" });
+        var partB = Object.assign(App.deepClone(rmSp), { name: baseNm + " (भाग B)", maxSeats: capB, rows: gB.rows, cols: gB.cols, invigCount: "1" });
+        App.state.rooms.splice(spIdx, 1, partA, partB);
+        return { ok: true, changed: true, msg: "✂️ <strong>" + esc(baseNm) + "</strong> को भाग A (" + capA + ") व भाग B (" + capB + ") में बाँट दिया गया।" };
+      }
+    }
+
+    // 8. Close / Open Big Halls or Upper Floor ("बड़ा हॉल मत खोलो", "हॉल बंद करो", "ऊपरी तल बंद करो")
+    if (/(?:बड़ा हॉल|बड़े हॉल|हॉल|hall|bada hall).*(?:मत खोल|बंद|skip|हटा|close|band|mat kholo)/.test(low) && !/(?:हॉल|hall)\s*\d+/.test(low)) {
+      var halls = App.state.rooms.filter(function (rm) { return (parseInt(rm.maxSeats, 10) || 0) >= 50 || /hall/i.test(rm.wing || ""); });
+      if (halls.length) {
+        halls.forEach(function (h) { App.toggleRoomSkipForDate(dVal, h.name, true, shVal); });
+        return { ok: true, changed: true, msg: "⛔ बड़े हॉल (" + halls.map(function (x) { return esc(x.name); }).join(", ") + ") इस पारी (" + esc(shVal) + ") में बंद कर दिए गए।" };
+      }
+    }
+    if (/(?:ऊपरी|upper|upari|first floor).*(?:बंद|skip|मत खोल|band|close)/.test(low)) {
+      var upRooms = App.state.rooms.filter(function (rm) { return (rm.floor || "GROUND") === "UPPER"; });
+      if (upRooms.length) {
+        upRooms.forEach(function (u) { App.toggleRoomSkipForDate(dVal, u.name, true, shVal); });
+        return { ok: true, changed: true, msg: "⛔ ऊपरी तल के कक्ष (" + upRooms.map(function (x) { return esc(x.name); }).join(", ") + ") बंद कर दिए गए।" };
+      }
+      return { ok: false, msg: "ℹ️ अभी कोई कक्ष 'ऊपरी तल' पर चिह्नित नहीं है (Tab 5 में सेट करें)।" };
+    }
+
+    // 9. Manual Class Pairing in Specific Room ("कमरा 1 में 9 और 11 बैठाओ", "room 2 mein 10 12")
+    var mPairRm = low.match(/(?:कमरा|कक्ष|हॉल|room|hall)\s*(?:नं\.?|नंबर|no\.?)?\s*(\d+)/i);
+    if (mPairRm && /(?:बैठा|बिता|bithao|baithao|रखो|rakho|डालो|dalo|में|mein)/.test(low) && !/(?:सीट|क्षमता|seat|वीक्षक|invig|लाइट|light|बंद|band|skip)/.test(low)) {
+      var prNum = parseInt(mPairRm[1], 10);
+      var prRoom = findRoomByNumber(prNum);
+      var restAfterRoom = low.slice(low.indexOf(mPairRm[0]) + mPairRm[0].length);
+      var clsMatches = (restAfterRoom.match(/\b(12|11|10|9|8|7|6)\b/g) || []).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (prRoom && clsMatches.length >= 1) {
+        App.setRoomSlotConfig(dVal, shVal, prRoom.name, { mode: "MANUAL_PAIR", pair: clsMatches.join(",") });
+        return { ok: true, changed: true, msg: "🪑 <strong>" + esc(prRoom.name) + "</strong> (" + esc(shVal) + ") में कक्षा <strong>" + esc(clsMatches.join(", ")) + "</strong> सेट कर दी गई।" };
+      }
+    }
+    if (mPairRm && /(?:ऑटो करो|auto karo|ऑटो मोड)/.test(low)) {
+      var auRoom = findRoomByNumber(parseInt(mPairRm[1], 10));
+      if (auRoom) {
+        App.setRoomSlotConfig(dVal, shVal, auRoom.name, { mode: "AUTO", pair: "" });
+        return { ok: true, changed: true, msg: "🤖 <strong>" + esc(auRoom.name) + "</strong> को वापस AUTO मोड पर सेट किया गया।" };
+      }
+    }
+
+    // 10. Room Invigilator Count ("कमरा 5 में 2 वीक्षक लगाओ", "स्टाफ़ कम है 1-1 वीक्षक", "ड्यूटी रोटेट करो")
+    if (mPairRm && /(?:वीक्षक|ड्यूटी|टीचर|invig|teacher|duty)/.test(low)) {
+      var ivRm = findRoomByNumber(parseInt(mPairRm[1], 10));
+      var ivM = low.match(/\b([12])\s*(?:वीक्षक|टीचर|invig|teacher)/);
+      if (ivRm && ivM) {
+        ivRm.invigCount = ivM[1];
+        return { ok: true, changed: true, msg: "👮 <strong>" + esc(ivRm.name) + "</strong> में <strong>" + ivM[1] + " वीक्षक</strong> लॉक कर दिया गया।" };
+      }
+    }
+    if (/(?:स्टाफ़ कम|स्टाफ कम|staff kam|कम स्टाफ़|कम स्टाफ|1-1|1 1|एक-एक|एक एक|सिंगल).*(?:वीक्षक|ड्यूटी|टीचर|invig|लगा|करो|है)?/.test(low) && /(?:स्टाफ़|स्टाफ|staff|वीक्षक|invig|ड्यूटी)/.test(low)) {
+      App.state.ui.dutyInvigMode = "ONE";
+      return { ok: true, changed: true, msg: "👮 सीमित स्टाफ़ मोड लागू: सभी कक्षों में <strong>1-1 वीक्षक</strong> सेट हो गया (Tab 7 अपडेट)।" };
+    }
+    if (/(?:2-2|2 2|दो-दो|दो दो|डबल|double).*(?:वीक्षक|टीचर|invig|ड्यूटी)/.test(low)) {
+      App.state.ui.dutyInvigMode = "TWO";
+      return { ok: true, changed: true, msg: "👮 सभी कक्षों में <strong>2-2 वीक्षक</strong> सेट हो गए (Tab 7 अपडेट)।" };
+    }
+    if (/(?:रोटेट|rotate|बदलो|बदल दो).*(?:ड्यूटी|वीक्षक|duty)|(?:ड्यूटी|duty).*(?:रोटेट|rotate)/.test(low)) {
+      App.state.ui.dutyRotateSeed = (parseInt(App.state.ui.dutyRotateSeed, 10) || 0) + 1;
+      return { ok: true, changed: true, msg: "🔄 वीक्षण ड्यूटी कक्ष रोटेट कर दिए गए (रोटेशन #" + App.state.ui.dutyRotateSeed + ")।" };
+    }
+
+    // 11. Room Capacity Relative (+N / -N) or Exact ("कमरा 5 में 4 सीट बढ़ाओ", "कमरा 5 में 65 सीट करो")
+    if (mPairRm && /(?:बढ़ा|जोड़|ज्यादा|ज़्यादा|plus|add|increase|badha|घटा|कम कर|minus|reduce|kam kar|ghata)/.test(low) && /(?:सीट|क्षमता|seat|डेस्क|desk)/.test(low)) {
+      var capRmRel = findRoomByNumber(parseInt(mPairRm[1], 10));
+      var afterRm = low.slice(low.indexOf(mPairRm[0]) + mPairRm[0].length);
+      var deltaM = afterRm.match(/\b(\d{1,2})\b/);
+      if (capRmRel && deltaM) {
+        var dlt = parseInt(deltaM[1], 10);
+        var isMinus = /(?:घटा|कम कर|minus|reduce|kam kar|ghata)/.test(low);
+        var oldC = parseInt(capRmRel.maxSeats, 10) || (capRmRel.rows * capRmRel.cols) || 35;
+        var newC = Math.max(6, Math.min(150, oldC + (isMinus ? -dlt : dlt)));
+        capRmRel.maxSeats = newC;
+        var gRel = App.suggestAutoGrid(newC);
+        capRmRel.rows = gRel.rows; capRmRel.cols = gRel.cols;
+        return { ok: true, changed: true, msg: "🪑 <strong>" + esc(capRmRel.name) + "</strong> की क्षमता " + oldC + " → <strong>" + newC + " सीटें</strong> कर दी गई।" };
+      }
+    }
+    var mCap = low.match(/(?:कमरा|कक्ष|हॉल|room|hall)\s*(?:नं\.?|नंबर|no\.?)?\s*(\d+).{0,26}?(\d{2,3})\s*(?:सीट|क्षमता|seat|डेस्क|करो|रखो)?/i);
+    if (mCap && /(?:सीट|क्षमता|seat|डेस्क|करो|रखो|karo)/.test(low)) {
+      var rmCap = findRoomByNumber(parseInt(mCap[1], 10));
+      var exactCap = parseInt(mCap[2], 10);
+      if (rmCap && exactCap >= 6 && exactCap <= 150) {
+        rmCap.maxSeats = exactCap;
+        var gEx = App.suggestAutoGrid(exactCap);
+        rmCap.rows = gEx.rows; rmCap.cols = gEx.cols;
+        return { ok: true, changed: true, msg: "🪑 <strong>" + esc(rmCap.name) + "</strong> की क्षमता <strong>" + exactCap + " सीटें</strong> (" + gEx.rows + "×" + gEx.cols + ") कर दी गई।" };
+      }
+    }
+
+    // 12. Room Close / Skip or Open (Supports multiple rooms & natural excuses like "लाइट नहीं है", "मरम्मत", "खराब है", "मत लो")
+    var closeWords = /(?:बंद|skip|हटा|close|off|band|mat lo|मत लो|मत खोल|नहीं है|खराब|मरम्मत|repair|light nahi|लाइट नहीं|पंखा नहीं|छोड़ दो)/;
+    var openWords = /(?:चालू|खोल|open|on|chalu|kholo|शामिल)/;
+    if (/(?:कमरा|कक्ष|हॉल|room|hall)/.test(low) && (closeWords.test(low) || openWords.test(low))) {
+      var numsFound = (low.match(/\b(\d{1,2})\b/g) || []).map(Number).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (numsFound.length) {
+        var isClose = closeWords.test(low) && !openWords.test(low);
+        var touched = [];
+        numsFound.forEach(function (rn) {
+          var rmT = findRoomByNumber(rn);
+          if (rmT) {
+            App.toggleRoomSkipForDate(dVal, rmT.name, isClose, shVal);
+            touched.push(rmT.name);
+          }
+        });
+        if (touched.length) {
+          return { ok: true, changed: true, msg: (isClose ? "⛔ " : "✅ ") + "<strong>" + esc(touched.join(", ")) + "</strong> (" + esc(shVal) + ") को " + (isClose ? "बंद (Skip)" : "चालू") + " कर दिया गया।" };
+        }
+        return { ok: false, msg: "⚠️ कक्ष संख्या <strong>" + numsFound.join(", ") + "</strong> स्कूल की कक्ष सूची में नहीं मिली।" };
+      }
+    }
+
+    // 13. Plan Selection / Optimization Goals
+    if (/(?:टकराव|जीरो|ज़ीरो|नकल|zero|conflict|nakal|plan c|प्लान c)/.test(low)) {
+      App.applyRoomPresetMode("ZERO_CONFLICT");
+      return { ok: true, changed: true, openPlan: "ZERO_CONFLICT", msg: "🛡️ <strong>प्लान C (100% शून्य टकराव)</strong> लागू कर दिया गया!" };
+    }
+    if (/(?:बराबर|समान|बंटवारा|balance|barabar|saman|plan b|प्लान b)/.test(low)) {
+      App.applyRoomPresetMode("CLEAN_SPLIT");
+      return { ok: true, changed: true, openPlan: "CLEAN_SPLIT", msg: "⚖️ <strong>प्लान B (समान बंटवारा)</strong> लागू कर दिया गया!" };
+    }
+    if (/(?:कमरे कम|कम कमरा|स्टाफ़ बचा|स्टाफ बचा|kamre kam|best fit|plan a|प्लान a|सबसे अच्छा|सर्वोत्तम)/.test(low)) {
+      App.applyRoomPresetMode("AUTO_SMART");
+      return { ok: true, changed: true, openPlan: "AUTO_SMART", msg: "⭐ <strong>प्लान A (सर्वोत्तम — कम कमरे व स्टाफ़ बचत)</strong> लागू कर दिया गया!" };
+    }
+
+    // 14. Seating Pattern Switches
+    if (/(?:शतरंज|checker|चेकर)/.test(low)) {
+      App.state.ui.defaultPattern = "CHECKERBOARD"; App.state.ui.prPattern = "CHECKERBOARD";
+      return { ok: true, changed: true, msg: "♟️ सीटिंग पैटर्न <strong>शतरंज क्रम (Checkerboard)</strong> सेट हो गया।" };
+    }
+    if (/(?:1 लाइन|एक लाइन|खाली सीट|vertical_alt)/.test(low)) {
+      App.state.ui.defaultPattern = "VERTICAL_ALT"; App.state.ui.prPattern = "VERTICAL_ALT";
+      return { ok: true, changed: true, msg: "📐 सीटिंग पैटर्न <strong>1 लाइन = 1 ही कक्षा</strong> सेट हो गया।" };
+    }
+    if (/(?:सीधा क्रम|sequential|लगातार)/.test(low)) {
+      App.state.ui.defaultPattern = "SEQUENTIAL"; App.state.ui.prPattern = "SEQUENTIAL";
+      return { ok: true, changed: true, msg: "📋 सीटिंग पैटर्न <strong>सीधा क्रम (Sequential)</strong> सेट हो गया।" };
+    }
+    if (/(?:सामान्य पैटर्न|normal pattern|पूरा भराव|vertical_cont)/.test(low)) {
+      App.state.ui.defaultPattern = "VERTICAL_CONT"; App.state.ui.prPattern = "VERTICAL_CONT";
+      return { ok: true, changed: true, msg: "✅ सीटिंग पैटर्न <strong>लाइन-वार अलग कक्षा + पूरा भराव (A|B|A)</strong> सेट हो गया।" };
+    }
+
+    // 15. WhatsApp Copy & Direct Print Navigation
+    if (/(?:व्हाट्सऐप|whatsapp|वाट्सऐप|कॉपी|copy)/.test(low)) {
+      if (/(?:ड्यूटी|duty)/.test(low)) copyWhatsappDutySummary();
+      else copyWhatsappSeatingSummary();
+      return { ok: true, msg: "📲 WhatsApp सारांश कॉपी हो गया — अब ग्रुप में पेस्ट करें!" };
+    }
+    if (/(?:स्टिकर|sticker|डेस्क)/.test(low)) { App.state.ui.prFormat = "DESK_STICKERS"; App.switchTab("print"); return { ok: true, msg: "🏷️ डेस्क स्टिकर प्रिंट सेंटर खुल गया।" }; }
+    if (/(?:मास्टर|master)/.test(low)) { App.state.ui.prFormat = "MASTER"; App.switchTab("print"); return { ok: true, msg: "📄 मास्टर सारणी खुल गई।" }; }
+    if (/(?:द्वार|पर्ची|slip)/.test(low)) { App.state.ui.prFormat = "SLIPS"; App.switchTab("print"); return { ok: true, msg: "🚪 द्वार पर्ची खुल गई।" }; }
+    if (/(?:ड्यूटी|duty)/.test(low)) { App.state.ui.prFormat = "DUTY_ORDER"; App.switchTab("print"); return { ok: true, msg: "📋 वीक्षण ड्यूटी आदेश खुल गया।" }; }
+    if (/(?:उपस्थिति|attendance)/.test(low)) { App.state.ui.prFormat = "ROOM_ATTENDANCE"; App.switchTab("print"); return { ok: true, msg: "📝 कक्ष उपस्थिति पत्रक खुल गया।" }; }
+    if (/(?:अंक सूची|award)/.test(low)) { App.state.ui.prFormat = "AWARD_LIST"; App.switchTab("print"); return { ok: true, msg: "📊 अंक सूची (Award List) खुल गई।" }; }
+    if (/(?:प्रिंट|print|रूम चार्ट|पीडीएफ|pdf)/.test(low)) { App.state.ui.prFormat = "ROOMS_COMBINED"; App.switchTab("print"); return { ok: true, msg: "🖨️ प्रिंट सेंटर खुल गया।" }; }
+
+    return null;
+  }
+
+  function executeSmartCommand(rawText) {
+    var cmd = String(rawText || "").trim();
+    if (!cmd) {
+      showVoiceFeedback("⚠️ कृपया कोई कमांड बोलें या लिखें (जैसे: <b>कमरा 4 बंद करो और स्टाफ़ कम है 1-1 वीक्षक लगाओ</b>)।", true);
+      return;
+    }
+
+    var ctx = {
+      dateVal: ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || App.getUniqueExamDates()[0] || "",
+      shiftName: ($("qsPlanShift") && $("qsPlanShift").value) || "प्रथम पारी"
+    };
+
+    // Split multi-action spoken sentences cleanly without breaking "कमरा 3 और 4" or "9वीं और 11वीं"
+    var protectedCmd = cmd
+      .replace(/(\d+(?:वीं|th)?)\s*(?:और|एवं|व|aur|and)\s*(\d+(?:वीं|th)?)/gi, "$1 __NUM_AND__ $2");
+    var clauses = protectedCmd
+      .split(/\s*(?:;|।|\n|\s+(?:और|तथा|फिर|aur|and|then)\s+)\s*/i)
+      .map(function (c) { return c.replace(/__NUM_AND__/g, " और ").trim(); })
+      .filter(Boolean);
+
+    if (!clauses.length) clauses = [cmd];
+
+    var results = [], anyChanged = false, openPlanKey = "", refreshPrev = false;
+    var snapTaken = false;
+
+    clauses.forEach(function (cl) {
+      if (!snapTaken && !/undo|वापस|रद्द|रोल|roll|खोजो|प्रिंट|print|दिखाओ/.test(cl.toLowerCase())) {
+        if (App.pushUndoSnapshot) { App.pushUndoSnapshot("वॉइस कमांड से पूर्व"); snapTaken = true; }
+      }
+      var res = executeSingleClause(cl, ctx);
+      if (res) {
+        results.push(res);
+        if (res.changed) anyChanged = true;
+        if (res.openPlan) openPlanKey = res.openPlan;
+        if (res.refreshPreview) refreshPrev = true;
+      }
+    });
+
+    // If multi-split failed to match anything, try whole sentence once
+    if (!results.length && clauses.length > 1) {
+      var wholeRes = executeSingleClause(cmd, ctx);
+      if (wholeRes) {
+        results.push(wholeRes);
+        if (wholeRes.changed) anyChanged = true;
+        if (wholeRes.openPlan) openPlanKey = wholeRes.openPlan;
+        if (wholeRes.refreshPreview) refreshPrev = true;
+      }
+    }
+
+    if (!results.length) {
+      showVoiceFeedback("ℹ️ यह वाक्य समझ नहीं आया: <i>\"" + esc(cmd) + "\"</i><br/>💡 उदाहरण: <b>कमरा 4 बंद करो</b> • <b>बड़ा हॉल मत खोलो</b> • <b>स्टाफ़ कम है 1-1 वीक्षक लगाओ</b> • <b>कमरा 1 में 9वीं और 11वीं बैठाओ</b> • <b>टकराव ज़ीरो करो</b>", true);
+      return;
+    }
+
+    if (anyChanged || refreshPrev) {
+      App.saveState(false);
+      App.renderAll();
+      if (openPlanKey) {
+        openQuickStartPlanPreview(openPlanKey);
+      } else if ($("qsPlanPreviewDrawer") && $("qsPlanPreviewDrawer").style.display !== "none") {
+        openQuickStartPlanPreview(qsPreviewPlanKey);
+      }
+    }
+
+    var allOk = results.every(function (r) { return r.ok; });
+    showVoiceFeedback(results.map(function (r) { return r.msg; }).join("<br/>"), !allOk);
+  }
+
+  function startVoiceRecognition() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showVoiceFeedback("⚠️ इस ब्राउज़र में माइक (Speech API) उपलब्ध नहीं है — कृपया ऊपर बॉक्स में कमांड टाइप करके <b>⚡ लागू करें</b> दबाएँ।", true);
+      if ($("qsVoiceInput")) $("qsVoiceInput").focus();
+      return;
+    }
+    var micBtn = $("btnQsVoiceMic"), stEl = $("qsVoiceStatus");
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch (e) {}
+      activeSpeechRec = null;
+      return;
+    }
+    var rec = new SR();
+    activeSpeechRec = rec;
+    rec.lang = "hi-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = function () {
+      if (micBtn) { micBtn.classList.add("listening"); micBtn.textContent = "⏹️ सुन रहा है..."; }
+      if (stEl) { stEl.classList.add("listening"); stEl.textContent = "🔴 बोलिए (हिंदी / English)..."; }
+    };
+    rec.onresult = function (event) {
+      var transcript = (event.results && event.results[0] && event.results[0][0]) ? event.results[0][0].transcript : "";
+      if ($("qsVoiceInput")) $("qsVoiceInput").value = transcript;
+      executeSmartCommand(transcript);
+    };
+    rec.onerror = function (ev) {
+      showVoiceFeedback("⚠️ माइक त्रुटि (" + esc(ev.error || "network") + ") — इंटरनेट जाँचें या कमांड टाइप करके लागू करें।", true);
+    };
+    rec.onend = function () {
+      activeSpeechRec = null;
+      if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎤 बोलें"; }
+      if (stEl) { stEl.classList.remove("listening"); stEl.textContent = "तैयार"; }
+    };
+    try { rec.start(); } catch (err) {
+      activeSpeechRec = null;
+      showVoiceFeedback("⚠️ माइक चालू नहीं हो सका — कृपया कमांड टाइप करें।", true);
     }
   }
 
@@ -1173,15 +1746,33 @@
       } else if (slotCfg.mode === "MANUAL_COUNT") {
         var pcObj = slotCfg.pairCounts || {};
         var sumCnt = 0;
-        var chips = shiftClsList.map(function (cl) {
+        var addedKeys = Object.keys(pcObj).filter(function (k) { return (parseInt(pcObj[k], 10) || 0) > 0; });
+        var chips = addedKeys.map(function (cl) {
           var v = parseInt(pcObj[cl], 10) || 0;
           sumCnt += v;
-          return "<span class='man-count-chip'><span>Cl-" + esc(cl) + ":</span>" +
-            "<input type='number' min='0' max='" + maxS + "' data-rslotcnt='" + idx + "' data-cls='" + esc(cl) + "' value='" + (v || "") + "' placeholder='0' /></span>";
+          return "<span class='man-count-chip'><span>कक्षा " + esc(cl) + ":</span>" +
+            "<input type='number' min='1' max='" + maxS + "' data-rslotcnt='" + idx + "' data-cls='" + esc(cl) + "' value='" + v + "' />" +
+            "<button type='button' class='btn-chip-del' data-rslotcnt-del='" + idx + "' data-cls='" + esc(cl) + "' title='हटाएँ'>×</button></span>";
         }).join("");
-        var sumColor = sumCnt > maxS ? "var(--red)" : "var(--green)";
-        configCell = "<div class='man-count-wrap'>" + chips + "</div>" +
-          "<div style='font-size:11px;font-weight:700;color:" + sumColor + ";margin-top:3px;'>योग: " + sumCnt + " / " + maxS + (sumCnt > maxS ? " (⚠️ क्षमता से अधिक!)" : " (बची सीटें खाली रहेंगी)") + "</div>";
+        var availCls = shiftClsList.filter(function (cl) { return addedKeys.indexOf(cl) === -1; });
+        var remSeats = Math.max(0, maxS - sumCnt);
+        var addRowHtml = availCls.length
+          ? ("<div class='man-add-row'>" +
+              "<select class='man-add-cls' data-radd-cls='" + idx + "'>" +
+                "<option value=''>कक्षा चुनें ▾</option>" +
+                availCls.map(function (cl) { return "<option value='" + esc(cl) + "'>कक्षा " + esc(cl) + "</option>"; }).join("") +
+              "</select>" +
+              "<input type='number' class='man-add-num' min='1' max='" + maxS + "' data-radd-num='" + idx + "' placeholder='संख्या" + (remSeats > 0 ? (" (≤" + remSeats + ")") : "") + "' />" +
+              "<button type='button' class='btn-ok btn-mini' data-radd-btn='" + idx + "'>+ जोड़ें</button>" +
+            "</div>")
+          : "";
+        var sumColor = sumCnt > maxS ? "var(--red)" : (sumCnt > 0 ? "var(--green)" : "var(--muted)");
+        configCell = "<div class='man-count-box'>" +
+          (chips ? ("<div class='man-count-wrap'>" + chips + "</div>") : "<div style='font-size:11.5px;color:var(--muted);margin-bottom:4px;'>अभी कोई कक्षा नहीं चुनी गई — नीचे से कक्षा व छात्र संख्या जोड़ें:</div>") +
+          addRowHtml +
+          "<div style='font-size:11px;font-weight:700;color:" + sumColor + ";margin-top:4px;'>योग: " + sumCnt + " / " + maxS +
+            (sumCnt > maxS ? " (⚠️ क्षमता से अधिक!)" : (sumCnt > 0 ? " (बची " + remSeats + " सीटें खाली रहेंगी)" : " (खाली)")) +
+          "</div></div>";
       } else if (slotCfg.mode === "MANUAL_PAIR") {
         configCell = "<input type='text' data-rslotpair='" + idx + "' value='" + esc(slotCfg.pair || "") + "' placeholder='उदा. " + esc(pairPlaceholder) + "' />" +
           "<div style='font-size:10.5px;color:var(--muted);margin-top:2px;'>इस पारी की कक्षाएँ: " + esc(shiftClsList.join(", ") || "—") + "</div>";
@@ -2829,6 +3420,103 @@
       }
     });
 
+
+    // v6.3 Quick Start Hub, Advanced Menu & Voice Events
+    on("btnQsUploadBgt", "click", function () { if ($("qsSmartStudentInput")) $("qsSmartStudentInput").click(); });
+    on("qsSmartStudentInput", "change", App.Parsers.handleSmartStudentUpload);
+    on("btnQsUploadTt", "click", function () { if ($("qsSmartTtInput")) $("qsSmartTtInput").click(); });
+    on("qsSmartTtInput", "change", App.Parsers.handleSmartTimetableUpload);
+    on("btnQsUploadRooms", "click", function () { if ($("qsSmartRoomInput")) $("qsSmartRoomInput").click(); });
+    on("qsSmartRoomInput", "change", App.Parsers.handleSmartRoomUpload);
+
+    on("qsPlanShift", "change", function () {
+      if ($("qsPlanPreviewDrawer") && $("qsPlanPreviewDrawer").style.display !== "none") {
+        openQuickStartPlanPreview(qsPreviewPlanKey);
+      }
+    });
+    on("btnQsClosePreview", "click", function () { if ($("qsPlanPreviewDrawer")) $("qsPlanPreviewDrawer").style.display = "none"; });
+    on("btnQsPreviewVoice", "click", function () {
+      if ($("qsVoiceInput")) { $("qsVoiceInput").scrollIntoView && $("qsVoiceInput").scrollIntoView({ behavior: "smooth", block: "center" }); $("qsVoiceInput").focus(); }
+    });
+    on("btnQsPreviewPrint", "click", function () {
+      var dVal = ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || "";
+      if (dVal) App.state.ui.prDate = dVal;
+      App.applyRoomPresetMode(qsPreviewPlanKey);
+      App.state.ui.prFormat = "ROOMS_COMBINED";
+      App.saveState(false); App.renderAll(); App.switchTab("print");
+    });
+
+    on("btnQsVoiceMic", "click", startVoiceRecognition);
+    on("btnQsVoiceRun", "click", function () { executeSmartCommand($("qsVoiceInput") ? $("qsVoiceInput").value : ""); });
+    on("qsVoiceInput", "keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); executeSmartCommand(this.value); } });
+
+    on("btnAdvMenuToggle", "click", function (e) {
+      e.stopPropagation();
+      var pop = $("advMenuPop");
+      if (pop) pop.style.display = (pop.style.display === "none") ? "flex" : "none";
+    });
+    on("btnMenuToggleSidebar", "click", function () {
+      document.body.classList.toggle("simple-home-mode");
+      if ($("advMenuPop")) $("advMenuPop").style.display = "none";
+    });
+    on("btnMenuBackup", "click", function () { if ($("btnTopBackupJson")) $("btnTopBackupJson").click(); if ($("advMenuPop")) $("advMenuPop").style.display = "none"; });
+    on("btnMenuRestore", "click", function () { if ($("btnTopRestoreJson")) $("btnTopRestoreJson").click(); if ($("advMenuPop")) $("advMenuPop").style.display = "none"; });
+    on("btnMenuDemo", "click", function () { if ($("btnTopDemo")) $("btnTopDemo").click(); if ($("advMenuPop")) $("advMenuPop").style.display = "none"; });
+
+    document.addEventListener("click", function (e) {
+      var pop = $("advMenuPop"), wrap = $("advMenuWrap");
+      if (pop && pop.style.display !== "none" && wrap && !wrap.contains(e.target)) {
+        pop.style.display = "none";
+      }
+      var pvBtn = e.target.closest ? e.target.closest("[data-qs-preview-plan]") : null;
+      if (pvBtn) {
+        openQuickStartPlanPreview(pvBtn.getAttribute("data-qs-preview-plan"));
+        return;
+      }
+      var cmdChip = e.target.closest ? e.target.closest("[data-qs-cmd]") : null;
+      if (cmdChip) {
+        var cTxt = cmdChip.getAttribute("data-qs-cmd");
+        if ($("qsVoiceInput")) $("qsVoiceInput").value = cTxt;
+        executeSmartCommand(cTxt);
+        return;
+      }
+    });
+    on("qsPlanDate", "change", function () {
+      App.state.ui.prDate = this.value;
+      renderQuickStartPlans();
+    });
+    on("btnQsGeneratePlans", "click", function () {
+      renderQuickStartPlans();
+      var sec = $("qsPlansSection");
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      App.showToast("✨ आपके डेटा के अनुसार 3 बेस्ट सीटिंग प्लान तैयार हैं!");
+    });
+    document.addEventListener("click", function (e) {
+      var planBtn = e.target.closest ? e.target.closest("[data-qs-apply-plan]") : null;
+      if (planBtn) {
+        var pKey = planBtn.getAttribute("data-qs-apply-plan");
+        var dVal = ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || "";
+        if (dVal) App.state.ui.prDate = dVal;
+        App.applyRoomPresetMode(pKey);
+        App.state.ui.prFormat = "ROOMS_COMBINED";
+        App.saveState(false);
+        App.renderAll();
+        App.switchTab("print");
+        App.showToast("✅ प्लान लागू हो गया — प्रिंट के लिए तैयार!");
+        return;
+      }
+      var prChip = e.target.closest ? e.target.closest("[data-qs-print]") : null;
+      if (prChip) {
+        var fmt = prChip.getAttribute("data-qs-print");
+        var dVal2 = ($("qsPlanDate") && $("qsPlanDate").value) || App.state.ui.prDate || "";
+        if (dVal2) App.state.ui.prDate = dVal2;
+        App.state.ui.prFormat = fmt;
+        App.saveState(false);
+        App.switchTab("print");
+        return;
+      }
+    });
+
     // Sticky Bottom Dock & WhatsApp Share
     on("btnDockSave", "click", function () { App.saveState(true); });
     on("btnDockSeating", "click", function () { App.switchTab("print"); App.showToast("सीटिंग प्लान तैयार है!"); });
@@ -3094,7 +3782,7 @@
         if (h.indexOf("दिनांक") !== -1 || /date/i.test(h)) dCol = c;
         if (h.indexOf("पारी") !== -1 || /shift/i.test(h)) sCol = c;
         if (h.indexOf("समय") !== -1 || /time/i.test(h)) tCol = c;
-        var cm = h.match(/(?:कक्षा|class)\s*(12|11|10|9|8|7|6)/i);
+        var cm = h.match(/(?:कक्षा|class)\s*(12|11|10|9|8|7|6)\b/i);
         if (cm) clsCols.push({ col: c, cls: cm[1] });
       }
       var extracted = [], noiseRe = /^(—|-|--|अवकाश|अंतराल|nil|none)$/i;
@@ -3372,6 +4060,42 @@
     });
 
     on("roomTableBody", "click", function (e) {
+      var addBtnIdx = e.target.getAttribute("data-radd-btn");
+      if (addBtnIdx !== null) {
+        var dValA = ($("rmCheckDate") && $("rmCheckDate").value) || "";
+        var shValA = App.state.ui.rmCheckShift || "प्रथम पारी";
+        var rmA = App.state.rooms[Number(addBtnIdx)];
+        if (rmA && dValA) {
+          var rowEl = e.target.closest ? e.target.closest(".man-add-row") : e.target.parentNode;
+          var clsSel = rowEl ? rowEl.querySelector("[data-radd-cls]") : null;
+          var numInp = rowEl ? rowEl.querySelector("[data-radd-num]") : null;
+          var selCls = clsSel ? clsSel.value : "";
+          var selNum = numInp ? (parseInt(numInp.value, 10) || 0) : 0;
+          if (!selCls) { App.showToast("⚠️ कृपया पहले ड्रॉपडाउन से कक्षा चुनें।"); return; }
+          if (selNum <= 0) { App.showToast("⚠️ कृपया उस कक्षा के छात्रों की संख्या (1 या अधिक) लिखें।"); if (numInp) numInp.focus(); return; }
+          var cfgA = App.getRoomSlotConfig(dValA, shValA, rmA);
+          var pcA = Object.assign({}, cfgA.pairCounts || {});
+          pcA[selCls] = selNum;
+          App.setRoomSlotConfig(dValA, shValA, rmA.name, { mode: "MANUAL_COUNT", pairCounts: pcA });
+          App.saveState(false); renderRoomsTab();
+        }
+        return;
+      }
+      var delClsIdx = e.target.getAttribute("data-rslotcnt-del");
+      if (delClsIdx !== null) {
+        var dValD = ($("rmCheckDate") && $("rmCheckDate").value) || "";
+        var shValD = App.state.ui.rmCheckShift || "प्रथम पारी";
+        var rmD = App.state.rooms[Number(delClsIdx)];
+        var clsToDel = e.target.getAttribute("data-cls");
+        if (rmD && dValD && clsToDel) {
+          var cfgD = App.getRoomSlotConfig(dValD, shValD, rmD);
+          var pcD = Object.assign({}, cfgD.pairCounts || {});
+          delete pcD[clsToDel];
+          App.setRoomSlotConfig(dValD, shValD, rmD.name, { mode: "MANUAL_COUNT", pairCounts: pcD });
+          App.saveState(false); renderRoomsTab();
+        }
+        return;
+      }
       var mvIdx = e.target.getAttribute("data-rmove");
       if (mvIdx !== null) {
         var i = Number(mvIdx), dir = parseInt(e.target.getAttribute("data-rdir"), 10) || 0;

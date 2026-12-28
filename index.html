@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v6.0)</title>
+  <title>State-Level Universal School Exam Seating, BGT, Award List &amp; Duty System (v6.5)</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -14,17 +14,18 @@
   <!-- Optional Online Enhancers (Graceful Offline Fallback — Works 100% offline too) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js" defer></script>
   <!-- 5-File Modular Core Scripts (Order Locked) -->
   <script src="seating.js" defer></script>
   <script src="parsers.js" defer></script>
   <script src="reports.js" defer></script>
 </head>
-<body>
+<body class="simple-home-mode">
 
   <!-- MOBILE TOP HEADER (App-Style on Phone/Tablet) -->
   <header class="mobile-header no-print">
     <div style="min-width:0;flex:1;">
-      <h2 id="mobSchoolTitle">स्कूल एग्जाम सिटिंग सिस्टम v6.0</h2>
+      <h2 id="mobSchoolTitle">स्कूल एग्जाम सिटिंग सिस्टम v6.5</h2>
       <div style="font-size:11px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">100% ऑफ़लाइन • कक्षा 6–12</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
@@ -39,12 +40,12 @@
       <div class="sb-brand-icon">6–12</div>
       <div>
         <div class="sb-brand-title">स्कूल सिटिंग सिस्टम</div>
-        <span class="sb-brand-sub">State Edition v6.0</span>
+        <span class="sb-brand-sub">State Edition v6.5</span>
       </div>
     </div>
 
     <nav class="nav-list" id="mainTabBar">
-      <button class="nav-btn tab-btn active" type="button" data-tab="instructions"><span class="ico">🏠</span><span>1. निर्देश व होम</span></button>
+      <button class="nav-btn tab-btn active" type="button" data-tab="instructions"><span class="ico">🏠</span><span>1. क्विक स्टार्ट (होम)</span></button>
       <button class="nav-btn tab-btn" type="button" data-tab="profile"><span class="ico">🏫</span><span>2. प्रोफ़ाइल</span></button>
       <button class="nav-btn tab-btn" type="button" data-tab="students"><span class="ico">👨‍🎓</span><span>3. छात्र व BGT</span></button>
       <button class="nav-btn tab-btn" type="button" data-tab="timetable"><span class="ico">📅</span><span>4. टाइम-टेबल</span></button>
@@ -88,12 +89,30 @@
       <div class="header-inner">
         <div class="brand">
           <h1 id="hdrSchool">राजकीय उच्च माध्यमिक विद्यालय, आदर्श नगर</h1>
-          <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v6.0)</p>
+          <p id="hdrSub">अर्द्धवार्षिक परीक्षा 2026-27 • स्टेट-लेवल यूनिवर्सल मॉड्यूलर सिस्टम (v6.5)</p>
         </div>
         <div class="header-tools">
           <span class="status-pill" id="saveBadge">Ready</span>
+          <button class="btn-hdr" type="button" id="btnTopHomeBack" style="display:none;" data-goto="instructions">🏠 होम</button>
           <button class="btn-hdr-warn" type="button" id="btnTopUndo" style="display:none;" title="पिछली स्थिति वापस लाएँ">↩️ Undo</button>
           <button class="btn-hdr" type="button" id="btnTopSave">💾 Save</button>
+          <div class="adv-menu-wrap" id="advMenuWrap">
+            <button class="btn-hdr" type="button" id="btnAdvMenuToggle">⚙️ विस्तृत टैब्स ▾</button>
+            <div class="adv-menu-pop" id="advMenuPop" style="display:none;">
+              <button type="button" data-goto="instructions">🏠 1. क्विक स्टार्ट (होम)</button>
+              <button type="button" data-goto="profile">🏫 2. विद्यालय प्रोफ़ाइल व लोगो</button>
+              <button type="button" data-goto="students">👨‍🎓 3. छात्र व BGT तालिका</button>
+              <button type="button" data-goto="timetable">📅 4. टाइम-टेबल एडिटर</button>
+              <button type="button" data-goto="rooms">🪑 5. कक्ष व बारीक सेटिंग्स</button>
+              <button type="button" data-goto="print">🖨️ 6. प्रिंट सेंटर (14 प्रपत्र)</button>
+              <button type="button" data-goto="duty">📋 7. स्टाफ़ व वीक्षण ड्यूटी</button>
+              <hr style="border:none;border-top:1px solid var(--line);margin:4px 0;" />
+              <button type="button" id="btnMenuToggleSidebar">📐 साइडबार दिखाएँ / छिपाएँ</button>
+              <button type="button" id="btnMenuBackup">💾 JSON बैकअप</button>
+              <button type="button" id="btnMenuRestore">📥 JSON रीस्टोर</button>
+              <button type="button" id="btnMenuDemo">🧪 डेमो डेटा लोड करें</button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -103,19 +122,157 @@
     <!-- ===================================================== -->
     <section id="tab-instructions" class="tab-page active">
       <div class="card">
-        <div class="card-head">
-          <h2>1. निर्देश एवं डैशबोर्ड (State-Level Modular Edition v6.0)</h2>
-          <div class="bar" style="margin:0;">
-            <button class="btn-ok save-trigger" type="button">💾 Save Data</button>
-            <button class="btn-warn" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank Setup)</button>
-            <button type="button" data-goto="students">शुरू करें → छात्र व BGT</button>
+        <!-- v6.5 3-STEP SIMPLE HOME HUB (MULTI-FILE PDF/EXCEL/WORD + VOICE COMMAND + 3 PLANS) -->
+        <div class="qs-hub-wrap no-print" id="qsHubWrap">
+          <div class="qs-hub-head">
+            <div>
+              <div class="qs-hub-title">🚀 3-स्टेप क्विक स्टार्ट हब (3-Step Quick Start Hub)</div>
+              <div class="qs-hub-sub">तीनों इनपुट (PDF / Excel / Word / CSV / फ़ोटो — मल्टी-फ़ाइल) डालें → नीचे 3 बेस्ट सीटिंग प्लान पाएँ</div>
+            </div>
+            <div class="bar" style="margin:0;">
+              <button class="btn-warn btn-mini" type="button" id="btnStartBlankSchool">🆕 नया विद्यालय (Blank)</button>
+              <button class="btn-ok btn-mini save-trigger" type="button">💾 Save</button>
+            </div>
+          </div>
+
+          <div class="qs-steps-grid">
+            <!-- STEP 1: STUDENTS (MULTI-FILE PDF / EXCEL / WORD / CSV — SECTION A/B/C AUTO) -->
+            <div class="qs-step-card" id="qsCard1">
+              <div class="qs-step-top">
+                <div class="qs-step-num">1. छात्र डेटा अपलोड (Step 1)</div>
+                <span class="qs-step-ico">📊</span>
+              </div>
+              <div id="qsStatus1" class="qs-status-pill">जाँच हो रही है...</div>
+              <div id="qsMeta1" class="qs-step-meta">BGT, रोल लिस्ट (A/B/C सेक्शन) या Format 7A — PDF, Excel, Word, CSV सब एक साथ चुनें</div>
+              <div id="qsUploadFeedback" class="hint" style="margin:0;font-weight:700;color:var(--primary-dark);display:none;"></div>
+              <input type="file" id="qsSmartStudentInput" accept=".pdf,.xls,.xlsx,.docx,.csv,.tsv,.html,.htm,.txt" multiple style="display:none;" />
+              <div class="qs-step-actions">
+                <button type="button" class="btn-ok btn-mini" id="btnQsUploadBgt">📤 मल्टी-फ़ाइल चुनें (PDF/Excel/Word)</button>
+                <button type="button" class="btn-sec btn-mini" data-goto="students">विस्तृत →</button>
+              </div>
+            </div>
+
+            <!-- STEP 2: TIMETABLE (MULTI-FILE PDF / EXCEL / WORD / CSV / PHOTO) -->
+            <div class="qs-step-card" id="qsCard2">
+              <div class="qs-step-top">
+                <div class="qs-step-num">2. टाइम-टेबल अपलोड (Step 2)</div>
+                <span class="qs-step-ico">📅</span>
+              </div>
+              <div id="qsStatus2" class="qs-status-pill">जाँच हो रही है...</div>
+              <div id="qsMeta2" class="qs-step-meta">कक्षा 6–8 व 9–12 की एक या अधिक फ़ाइलें (Excel / Word / CSV / PDF / फ़ोटो)</div>
+              <div id="qsTtFeedback" class="hint" style="margin:0;font-weight:700;color:var(--primary-dark);display:none;"></div>
+              <input type="file" id="qsSmartTtInput" accept=".csv,.xls,.xlsx,.docx,.pdf,.tsv,.txt,.png,.jpg,.jpeg,.webp" multiple style="display:none;" />
+              <div class="qs-step-actions">
+                <button type="button" class="btn-ok btn-mini" id="btnQsUploadTt">📤 मल्टी-फ़ाइल चुनें (PDF/Excel/Word)</button>
+                <button type="button" class="btn-sec btn-mini" data-goto="timetable">विस्तृत →</button>
+              </div>
+            </div>
+
+            <!-- STEP 3: ROOM CAPACITY (MULTI-FILE PDF / EXCEL / WORD / CSV + QUICK EDIT) -->
+            <div class="qs-step-card" id="qsCard3">
+              <div class="qs-step-top">
+                <div class="qs-step-num">3. कक्ष क्षमता सेटअप (Step 3)</div>
+                <span class="qs-step-ico">🏫</span>
+              </div>
+              <div id="qsStatus3" class="qs-status-pill">जाँच हो रही है...</div>
+              <div id="qsMeta3" class="qs-step-meta">कमरे व क्षमता फ़ाइल (Excel / Word / PDF / CSV) अपलोड करें या 1-बार सेटअप संपादित करें</div>
+              <div id="qsRoomFeedback" class="hint" style="margin:0;font-weight:700;color:var(--primary-dark);display:none;"></div>
+              <input type="file" id="qsSmartRoomInput" accept=".csv,.xls,.xlsx,.docx,.pdf,.tsv,.txt" multiple style="display:none;" />
+              <div class="qs-step-actions">
+                <button type="button" class="btn-ok btn-mini" id="btnQsUploadRooms">📤 फ़ाइल अपलोड</button>
+                <button type="button" class="btn-sec btn-mini" data-goto="rooms">⚙️ संपादित करें</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- v6.5 UPGRADED OFFLINE SMART VOICE & NATURAL COMMAND BAR (ZERO-API) -->
+          <div class="qs-voice-bar" id="qsVoiceBar">
+            <div class="qs-voice-top">
+              <span style="font-weight:800;font-size:13px;color:var(--primary-dark);">🎤 स्मार्ट वॉइस व कमांड सहायक (100% निःशुल्क — बिना API के बोलें या लिखें)</span>
+              <span id="qsVoiceStatus" class="qs-voice-status">तैयार</span>
+            </div>
+            <div class="qs-voice-input-row">
+              <button type="button" class="btn-voice-mic" id="btnQsVoiceMic" title="माइक दबाएँ और सामान्य हिंदी या हिंग्लिश में बोलें">🎤 बोलें</button>
+              <input type="text" id="qsVoiceInput" placeholder='जैसे: "कमरा 4 बंद करो और स्टाफ़ कम है 1-1 वीक्षक लगाओ", "बड़ा हॉल मत खोलो", "9वीं और 11वीं कमरा 1 में बैठाओ"...' />
+              <button type="button" class="btn-ok" id="btnQsVoiceRun">⚡ लागू करें</button>
+            </div>
+            <div class="qs-voice-chips">
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="टकराव ज़ीरो करो">🛡️ टकराव ज़ीरो करो</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="कमरे कम करो">⭐ कमरे कम करो</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="बराबर बाँटो">⚖️ बराबर बाँटो</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="स्टाफ़ कम है 1-1 वीक्षक लगाओ">👮 स्टाफ़ कम (1 वीक्षक)</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="दूसरी पारी दिखाओ">🌤️ दूसरी पारी</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="सभी कमरे चालू करो">🔓 सब कमरे ऑटो</button>
+              <button type="button" class="qs-cmd-chip" data-qs-cmd="वापस करो">↩️ Undo</button>
+            </div>
+            <details style="margin-top:7px;font-size:12px;color:var(--muted);">
+              <summary style="cursor:pointer;font-weight:700;color:var(--primary-dark);">💡 आप सामान्य भाषा में क्या-क्या बोल सकते हैं? (टैप कर आज़माएँ)</summary>
+              <div class="qs-voice-chips" style="margin-top:6px;">
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="कमरा 4 में लाइट नहीं है बंद कर दो">कमरा 4 बंद करो</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="बड़ा हॉल मत खोलो">बड़ा हॉल मत खोलो</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="कमरा 5 में 4 सीट बढ़ाओ">कमरा 5 में +4 सीट</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="कमरा 1 में 9वीं और 11वीं बैठाओ">कमरा 1: 9वीं व 11वीं</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="एक नया कमरा 35 सीट का जोड़ो">+ नया कमरा (35 सीट)</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="ड्यूटी रोटेट करो">🔄 ड्यूटी रोटेट</button>
+                <button type="button" class="qs-cmd-chip" data-qs-cmd="व्हाट्सऐप कॉपी करो">📲 WhatsApp कॉपी</button>
+              </div>
+            </details>
+            <div id="qsVoiceFeedback" class="qs-voice-fb" style="display:none;"></div>
+          </div>
+
+          <div class="qs-hero-wrap" style="margin:10px 0 12px;">
+            <button type="button" class="btn-hero qs-hero-btn" id="btnQsGeneratePlans">✨ बेस्ट सीटिंग प्लान बनाएँ / रीफ़्रेश करें →</button>
+          </div>
+
+          <!-- AUTO-GENERATED BEST SEATING PLANS -->
+          <div class="qs-plans-wrap" id="qsPlansSection">
+            <div class="qs-plans-head">
+              <div class="qs-plans-title">🤖 ऑटो-जनरेटेड बेस्ट सीटिंग प्लान (Best Available Solutions)</div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label for="qsPlanDate" style="margin:0;white-space:nowrap;">दिनांक:</label>
+                <select id="qsPlanDate" style="min-height:34px;padding:4px 8px;font-size:12.5px;min-width:135px;"></select>
+                <select id="qsPlanShift" style="min-height:34px;padding:4px 8px;font-size:12.5px;min-width:120px;" title="प्रीव्यू हेतु पारी">
+                  <option value="प्रथम पारी">☀️ प्रथम पारी</option>
+                  <option value="द्वितीय पारी">🌤️ द्वितीय पारी</option>
+                </select>
+              </div>
+            </div>
+            <div class="qs-plans-grid" id="qsPlansGrid"></div>
+
+            <!-- INLINE LIVE PREVIEW DRAWER FOR ANY SELECTED PLAN (A / B / C) -->
+            <div id="qsPlanPreviewDrawer" class="seat-map-panel no-print" style="display:none;margin-top:12px;">
+              <div class="seat-map-panel-head">
+                <strong id="qsPlanPreviewTitle">👁️ लाइव कक्ष प्रीव्यू</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-sec btn-mini" id="btnQsPreviewVoice">🎤 बोलकर सुधारें</button>
+                  <button type="button" class="btn-ok btn-mini" id="btnQsPreviewPrint">🖨️ यही प्लान प्रिंट करें</button>
+                  <button type="button" class="btn-sec btn-mini" id="btnQsClosePreview">बंद करें ×</button>
+                </div>
+              </div>
+              <div id="qsPlanPreviewHost" class="seat-map-host"></div>
+            </div>
+          </div>
+
+          <!-- READY FOR PRINT QUICK BAR -->
+          <div class="qs-ready-bar">
+            <span class="qs-ready-lbl">📦 तुरंत प्रिंट के लिए तैयार:</span>
+            <button type="button" class="qs-ready-chip" data-qs-print="MASTER">📄 मास्टर सारणी</button>
+            <button type="button" class="qs-ready-chip" data-qs-print="SLIPS">🚪 द्वार पर्ची</button>
+            <button type="button" class="qs-ready-chip" data-qs-print="ROOMS_COMBINED">🏫 संयुक्त रूम चार्ट</button>
+            <button type="button" class="qs-ready-chip" data-qs-print="DUTY_ORDER">📋 वीक्षण ड्यूटी</button>
+            <button type="button" class="qs-ready-chip" data-qs-print="ROOM_ATTENDANCE">📝 उपस्थिति पत्रक</button>
+            <button type="button" class="qs-ready-chip" data-qs-print="AWARD_LIST">📊 अंक सूची</button>
           </div>
         </div>
 
+        <!-- COLLAPSIBLE EXTRA DASHBOARD DETAILS (KEEPS HOME SCREEN SUPER CLEAN) -->
+        <details class="tab-help-box no-print" id="homeExtraDetails" style="margin-top:0;">
+          <summary>📊 अतिरिक्त डैशबोर्ड, 1-सेकंड रोल खोजक, परीक्षा एक्स-रे व निर्देश देखें</summary>
+          <div style="margin-top:12px;">
         <div class="grid-4" id="dashOverviewStats" style="margin-bottom:12px;"></div>
         <div id="healthCheckBox" class="ok-box">सिस्टम जाँच चल रही है...</div>
 
-        <!-- v6.0 1-SECOND STUDENT / ROLL FINDER (MOBILE HELPDESK) -->
+        <!-- v6.5 1-SECOND STUDENT / ROLL FINDER (MOBILE HELPDESK) -->
         <div class="v6-finder-box no-print">
           <div style="font-weight:800;color:var(--navy);margin-bottom:6px;font-size:13.5px;">🔎 1-सेकंड छात्र / रोल नंबर खोजक (परीक्षा की सुबह मोबाइल हेल्पडेस्क)</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -125,7 +282,7 @@
           <div id="dashRollResults" style="margin-top:8px;"></div>
         </div>
 
-        <!-- v6.0 ALL-DATES EXAM X-RAY DASHBOARD -->
+        <!-- v6.5 ALL-DATES EXAM X-RAY DASHBOARD -->
         <details id="allDatesHealthDetails" class="tab-help-box no-print" style="margin-top:0;margin-bottom:12px;" open>
           <summary>📊 पूरी परीक्षा का 1-स्क्रीन एक्स-रे (सभी तारीख़ें, पारियाँ, कक्ष व टकराव एक नज़र में)</summary>
           <div id="allDatesHealthBox" style="margin-top:8px;"></div>
@@ -179,6 +336,8 @@
             <li>अपना पूरा सेटअप भरने के बाद <strong>Backup JSON</strong> फ़ाइल सुरक्षित रख लें — अगली परीक्षा में केवल Restore करके सीधे काम शुरू कर सकते हैं।</li>
             <li>किसी भी अपलोड में गलती हो जाए तो ऊपर पीले रंग का <strong>↩️ Undo</strong> बटन दबाकर तुरंत पिछली स्थिति वापस लाएँ।</li>
           </ul>
+        </details>
+          </div>
         </details>
       </div>
     </section>
@@ -607,7 +766,7 @@
           </div>
         </div>
 
-        <!-- 1. v6.0 AUTO-BEST ZERO-TOUCH STATUS STRIP -->
+        <!-- 1. v6.5 AUTO-BEST ZERO-TOUCH STATUS STRIP -->
         <div id="rmAutoBestBanner" class="autobest-banner">
           🤖 <strong>ऑटो-बेस्ट इंजन सक्रिय:</strong> टाइम-टेबल व छात्र संख्या के अनुसार सबसे व्यावहारिक सीटिंग (ज़्यादा संख्या पहले + 1–5 बच्चों पर कमरा बंद + न्यूनतम टकराव) स्वतः लागू है।
         </div>
@@ -949,7 +1108,7 @@
             </label>
           </div>
 
-          <!-- COMPACT ALL-ROOMS SHEET CONTROLS (v6.0) -->
+          <!-- COMPACT ALL-ROOMS SHEET CONTROLS (v6.5) -->
           <div id="compactAllControls" class="info-box" style="display:none;align-items:center;gap:12px;margin-top:4px;">
             <div style="font-weight:800;color:var(--navy);">🗺️ कॉम्पैक्ट ऑल-रूम्स शीट (A4 Landscape — 1 से 2 पेज):</div>
             <div style="min-width:250px;">
@@ -960,7 +1119,7 @@
             </div>
           </div>
 
-          <!-- DESK ROLL-NUMBER STICKERS CONTROLS (v6.0) -->
+          <!-- DESK ROLL-NUMBER STICKERS CONTROLS (v6.5) -->
           <div id="deskStickerControls" class="info-box" style="display:none;flex-direction:column;gap:8px;margin-top:4px;">
             <div style="font-weight:800;color:var(--navy);">🏷️ डेस्क रोल-नंबर स्टिकर सेटअप (चॉक का विकल्प — सीधा प्रिंट व चिपकाएँ)</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(165px, 1fr));gap:8px;width:100%;">
@@ -1170,7 +1329,7 @@
     </div>
   </div>
 
-    <!-- v6.0 VISUAL SEATING PATTERN PICKER MODAL (100% OFFLINE, 1-TAP SELECT) -->
+    <!-- v6.5 VISUAL SEATING PATTERN PICKER MODAL (100% OFFLINE, 1-TAP SELECT) -->
   <div id="patternVisualModal" class="seat-modal-backdrop no-print" style="display:none;" role="dialog" aria-modal="true">
     <div class="seat-modal-box" style="width:min(760px, 96vw);">
       <div class="seat-modal-head">
