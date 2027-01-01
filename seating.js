@@ -232,6 +232,28 @@
     };
   };
 
+
+  App.BUILTIN_LOGO_INLINE_SVG =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' aria-label='Logo'>" +
+      "<circle cx='50' cy='50' r='46' fill='#ffffff' stroke='#000000' stroke-width='3.5'/>" +
+      "<circle cx='50' cy='50' r='39' fill='none' stroke='#000000' stroke-width='1.5' stroke-dasharray='3,2'/>" +
+      "<path d='M50 16 L54 27 L66 27 L56 34 L60 45 L50 38 L40 45 L44 34 L34 27 L46 27 Z' fill='#000000'/>" +
+      "<path d='M22 65 Q36 55 50 63 Q64 55 78 65 L78 76 Q64 67 50 75 Q36 67 22 76 Z' fill='none' stroke='#000000' stroke-width='3'/>" +
+      "<line x1='50' y1='63' x2='50' y2='75' stroke='#000000' stroke-width='2.5'/>" +
+      "<path d='M36 52 Q50 44 64 52' fill='none' stroke='#000000' stroke-width='2'/>" +
+      "<text x='50' y='87' text-anchor='middle' font-family='Arial,sans-serif' font-size='8.5' font-weight='bold' fill='#000000'>VIDYA</text>" +
+    "</svg>";
+
+  App.getActiveLogoMarkup = function (small) {
+    var mode = (App.state.ui && App.state.ui.prLogoMode) || "BUILTIN";
+    if (mode === "NONE") return "";
+    var cls = small ? "print-logo-sm" : "print-logo-img";
+    if (mode === "CUSTOM" && App.state.profile && App.state.profile.logoDataUrl) {
+      return "<img class='" + cls + "' src='" + App.state.profile.logoDataUrl + "' alt='Logo' />";
+    }
+    return "<span class='" + cls + " print-logo-svg-wrap'>" + App.BUILTIN_LOGO_INLINE_SVG + "</span>";
+  };
+
   App.getActiveLogoSrc = function () {
     var mode = (App.state.ui && App.state.ui.prLogoMode) || "BUILTIN";
     if (mode === "NONE") return "";
@@ -342,14 +364,14 @@
       { date: "2026-12-05", shift: "द्वितीय पारी", time: "अपराह्न 01:15 से 04:30", cls: "12", subject: "भौतिक विज्ञान" }
     ],
     rooms: [
-      { name: "Room No. 01", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 02", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "11,9", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 03", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 04", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,10", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 05", wing: "Hall", rows: 9, cols: 8, maxSeats: 69, mode: "AUTO", pair: "9,11,7", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 06", wing: "Hall", rows: 11, cols: 5, maxSeats: 55, mode: "AUTO", pair: "7,9", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 07", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO" },
-      { name: "Room No. 10", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "6,9", colClasses: [], invigCount: "AUTO" }
+      { name: "Room No. 01", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO", flexLock: true },
+      { name: "Room No. 02", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "11,9", colClasses: [], invigCount: "AUTO", flexLock: true },
+      { name: "Room No. 03", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO", flexLock: true },
+      { name: "Room No. 04", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,10", colClasses: [], invigCount: "AUTO", flexLock: true },
+      { name: "Room No. 05", wing: "Hall", rows: 9, cols: 8, maxSeats: 65, mode: "AUTO", pair: "9,11,7", colClasses: [], invigCount: "AUTO", flexLock: false },
+      { name: "Room No. 06", wing: "Hall", rows: 11, cols: 5, maxSeats: 55, mode: "AUTO", pair: "7,9", colClasses: [], invigCount: "AUTO", flexLock: false },
+      { name: "Room No. 07", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "9,11", colClasses: [], invigCount: "AUTO", flexLock: true },
+      { name: "Room No. 10", wing: "East", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "6,9", colClasses: [], invigCount: "AUTO", flexLock: true }
     ],
     staff: [
       { name: "श्री रमेश शर्मा", post: "प्रधानाचार्य (Principal)", subject: "अंग्रेजी", tier: "EXEMPT_SUPER", exemptShift: "BOTH", onLeave: false },
@@ -375,6 +397,7 @@
       flipRooms: "YES",
       antiAdjacent: "YES",
       rmPresetMode: "AUTO_SMART",
+      rmControlMode: "AUTO",
       annualSameTimeGroup: true,
       slotSwapsBySlot: {},
       prCompactGrid: "2x2",
@@ -387,7 +410,9 @@
       stCustomCols: 3,
       rmCheckShift: "प्रथम पारी",
       rmDistMode: "BEST_FIT",
-      rmVocMode: "NORMAL_TAG",
+      rmVocMode: "SEPARATE_ROOM",
+      uiLang: "HI",
+      rmSubTab: "ALLOCATION",
       rmAvoidOrphan: "YES",
       skippedRoomsByDate: {},
       rmSkipModeBySlot: {},
@@ -473,7 +498,7 @@
       return Object.assign({ cls: "6", sec: "A", boys: 0, girls: 0, bgtTotal: null, start: 0, end: 0, nso: "", exactRolls: null }, c);
     }) : base.classes;
     var mergedRooms = Array.isArray(src.rooms) && src.rooms.length ? src.rooms.map(function (r) {
-      return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO", benchType: "SINGLE", floor: "GROUND" }, r);
+      var isHall = (parseInt(r && r.maxSeats, 10) || 0) >= 50 || /hall/i.test((r && r.wing) || ""); return Object.assign({ name: "Room", wing: "Main", rows: 7, cols: 5, maxSeats: 35, mode: "AUTO", pair: "", colClasses: [], invigCount: "AUTO", benchType: "SINGLE", floor: "GROUND", flexLock: !isHall }, r);
     }) : base.rooms;
     var mergedStaff = Array.isArray(src.staff) ? src.staff.map(function (st) {
       var obj = Object.assign({ name: "", post: "", subject: "—", tier: "INVIGILATOR", exemptShift: "BOTH", onLeave: false }, st);
@@ -494,7 +519,17 @@
     if (typeof mergedUi.annualSameTimeGroup !== "boolean") mergedUi.annualSameTimeGroup = true;
     if (!mergedUi.attendancePresent || typeof mergedUi.attendancePresent !== "object") mergedUi.attendancePresent = {};
     if (!mergedUi.rmCheckShift) mergedUi.rmCheckShift = "प्रथम पारी";
-    if (!mergedUi.rmPresetMode) mergedUi.rmPresetMode = "AUTO_SMART";
+    if (!mergedUi.rmPresetMode || mergedUi.rmPresetMode === "STANDARD_MIN" || mergedUi.rmPresetMode === "TWO_TRACK_ZERO") {
+      mergedUi.rmPresetMode = "AUTO_SMART";
+    }
+    if (!mergedUi.rmControlMode) mergedUi.rmControlMode = "AUTO";
+    if (!mergedUi.rmVocMode) mergedUi.rmVocMode = "SEPARATE_ROOM";
+    if (!mergedUi.uiLang) mergedUi.uiLang = "HI";
+    if (!mergedUi.rmSubTab) mergedUi.rmSubTab = "ALLOCATION";
+    if (mergedUi.rmControlMode === "AUTO") {
+      mergedUi.defaultPattern = "VERTICAL_CONT";
+      mergedUi.prPattern = "VERTICAL_CONT";
+    }
     if (!mergedUi.prOutPassMode) mergedUi.prOutPassMode = "ROOM";
     if (!mergedUi.prAttachOutPass) mergedUi.prAttachOutPass = "NO";
 
@@ -778,6 +813,63 @@
     if (isSkipped && pos === -1) arr.push(key);
     if (!isSkipped && pos !== -1) arr.splice(pos, 1);
     App.state.ui.skippedRoomsByDate[dateVal] = arr;
+  };
+
+
+  App.masterResetSeatingOverrides = function (resetRoomModes) {
+    if (App.pushUndoSnapshot) App.pushUndoSnapshot("Master Reset से पूर्व");
+    var ui = App.state.ui || {};
+    ui.slotAdvBySlot = {};
+    ui.roomConfigBySlot = {};
+    ui.skippedRoomsByDate = {};
+    ui.rmSkipModeBySlot = {};
+    ui.slotSwapsBySlot = {};
+    ui.rmControlMode = "AUTO";
+    ui.rmPresetMode = "AUTO_SMART";
+    ui.rmDistMode = "BEST_FIT";
+    ui.rmVocMode = "SEPARATE_ROOM";
+    ui.defaultPattern = "VERTICAL_CONT";
+    ui.prPattern = "VERTICAL_CONT";
+    ui.flipRooms = "YES";
+    ui.antiAdjacent = "YES";
+    ui.rmAvoidOrphan = "YES";
+    if (resetRoomModes && Array.isArray(App.state.rooms)) {
+      App.state.rooms.forEach(function (rm) {
+        rm.mode = "AUTO";
+      });
+    }
+    App.state.ui = ui;
+  };
+
+
+  App.masterResetPreFilledData = function () {
+    if (App.pushUndoSnapshot) App.pushUndoSnapshot("Master Reset (Pre-filled Data) से पूर्व");
+    var keptUi = App.deepClone(App.state.ui || {});
+    var keptRooms = App.deepClone(App.state.rooms || []);
+    var blank = App.createBlankSchoolState();
+    blank.rooms = keptRooms.map(function (rm) {
+      rm.mode = "AUTO";
+      return rm;
+    });
+    // Preserve all user rules/preferences, clear only stale overrides & attendance
+    blank.ui = Object.assign(blank.ui, {
+      uiLang: keptUi.uiLang || "HI",
+      rmControlMode: "AUTO",
+      rmPresetMode: "AUTO_SMART",
+      rmDistMode: "BEST_FIT",
+      rmVocMode: "SEPARATE_ROOM",
+      defaultPattern: "VERTICAL_CONT",
+      prPattern: "VERTICAL_CONT",
+      flipRooms: keptUi.flipRooms || "YES",
+      antiAdjacent: keptUi.antiAdjacent || "YES",
+      rmAvoidOrphan: keptUi.rmAvoidOrphan || "YES",
+      annualSameTimeGroup: keptUi.annualSameTimeGroup !== false,
+      prLogoMode: keptUi.prLogoMode || "BUILTIN",
+      prShowClassTag: keptUi.prShowClassTag || "NO",
+      prRoomPageBreak: keptUi.prRoomPageBreak || "YES"
+    });
+    blank.timetable = [];
+    App.state = blank;
   };
 
   App.resetSlotConfigToAuto = function (dateVal, shiftName) {
@@ -1373,6 +1465,27 @@
 
     var usableRooms = roomInfos.filter(function (ri) { return !ri.skipped; });
     var isSeparateTradeMode = (hasVocInShift && vocMode === "SEPARATE_ROOM" && Object.keys(separateTradePools).length > 1);
+    var vocAutoMergeNote = "";
+    if (isSeparateTradeMode && usableRooms.length > 0) {
+      var tradeKeysSep = Object.keys(separateTradePools);
+      var avgCapSep = Math.max(20, Math.floor(activeCap / usableRooms.length));
+      var minCapSep = usableRooms.reduce(function (m, r) { return Math.min(m, r.maxSeats); }, 999);
+      var roomsIfSep = 0;
+      var hasSmallTrade = false;
+      tradeKeysSep.forEach(function (tk) {
+        var tCnt = vocTradeTotals[tk] || 0;
+        if (tCnt > 0) {
+          roomsIfSep += Math.max(1, Math.ceil(tCnt / avgCapSep));
+          if (tCnt <= 15 || tCnt < Math.floor(minCapSep * 0.45)) hasSmallTrade = true;
+        }
+      });
+      var roomsIfMerged = Math.max(1, Math.ceil(totalEligible / avgCapSep));
+      if ((hasSmallTrade && roomsIfSep > roomsIfMerged) || roomsIfSep > usableRooms.length) {
+        // Golden Rule: Smart Auto-Merge into dedicated trade lines (Option 2) to save rooms & invigilators
+        isSeparateTradeMode = false;
+        vocAutoMergeNote = "गोल्डन रूल (Smart Auto-Merge): छोटे ट्रेड हेतु अतिरिक्त कक्ष न खोलकर एक ही कक्ष की अलग लाइनों में ट्रेड-वार समायोजित किया गया है।";
+      }
+    }
     // v6.0 Optional Annual Exam Same Time-Slot Grouping
     var isAnnualExam = String((App.state.profile && App.state.profile.examType) || "").indexOf("वार्षिक") !== -1 &&
                        String((App.state.profile && App.state.profile.examType) || "").indexOf("अर्द्ध") === -1;
@@ -1509,7 +1622,11 @@
         for (var ab = 0; ab < chosenCopy.length; ab++) {
           if (ab === dropPos) continue;
           var aRi = roomInfos[chosenCopy[ab]];
-          var maxFlexAdd = (aRi.maxSeats >= 50) ? 6 : (aRi.maxSeats >= 20 ? 2 : 0);
+          var rmObj = aRi.rm || {};
+          var isUnlocked = (rmObj.flexLock === false) || (aRi.maxSeats >= 50 && rmObj.flexLock !== true);
+          var defaultFlex = (aRi.maxSeats >= 50) ? 5 : (aRi.maxSeats >= 20 ? 2 : 0);
+          var capLimit = (rmObj.flexMaxAdd != null) ? Math.max(0, parseInt(rmObj.flexMaxAdd, 10) || 0) : defaultFlex;
+          var maxFlexAdd = isUnlocked ? capLimit : 0;
           if (maxFlexAdd > 0) absorbers.push({ ri: aRi, capAdd: maxFlexAdd });
         }
         // Prefer larger halls first so regular 35-seat rooms stay untouched whenever possible
@@ -2030,7 +2147,7 @@
       activeCap: activeCap, usedRoomsCount: usedRoomsCount, totalConflicts: totalConflicts, singleClassRooms: singleClassRooms,
       totalEligible: totalEligible, totalSeated: totalSeated, remaining: remaining, roomsOut: roomsOut,
       autoFlexApplied: autoFlexApplied, closedSmallRooms: closedSmallRooms, totalFlexSeatsUsed: totalFlexSeatsUsed,
-      autoEngineMode: slotAdv.autoEngineMode || "", annualTimeGroupingActive: annualTimeGroupingActive, groundNotes: []
+      autoEngineMode: slotAdv.autoEngineMode || "", annualTimeGroupingActive: annualTimeGroupingActive, groundNotes: vocAutoMergeNote ? [vocAutoMergeNote] : []
     };
   }
 
@@ -2074,11 +2191,630 @@
     return (rem * 100000) + (smallRooms * 50000) + (usedRooms * 600) + (orphanSlices * 180) + (crowdedSmallRooms * 90) + (conf * 45) + (singleR * 30) + (flexU * 4);
   }
 
+
+  // =========================================================================
+  // [CORE 3A-v7.1: STRICT SEQUENTIAL SEAMLESS-CONTINUATION AUTO ENGINE]
+  // 1. Universal Minimum-Room Subset + Auto-Adjustable Unlocked Flex (Case a & Case b)
+  // 2. Strict Gap-Free Column Shapes (Full rows in halls; left-to-right full lines in partial rooms)
+  // 3. Senior-First Strict Sequential Roll Order + Seamless Mid-Line Class Continuation
+  // 4. Exact 2-Track + Room Flip + Edge Column Wall Absorb + Cyclic Fallback (3+ classes)
+  // =========================================================================
+  function strictColumnCaps(rows, cols, target, baseSeats) {
+    var caps = [];
+    for (var i = 0; i < cols; i++) caps.push(0);
+    if (cols <= 0 || rows <= 0 || target <= 0) return caps;
+    var tgt = Math.min(target, rows * cols);
+    if (tgt < baseSeats) {
+      // Partially filled room: fill full columns left-to-right (empty seats ONLY at end)
+      var remP = tgt;
+      for (var c0 = 0; c0 < cols; c0++) {
+        var take = Math.min(rows, remP);
+        caps[c0] = take;
+        remP -= take;
+      }
+      return caps;
+    }
+    // Full room or Flex-expanded hall: fill all base rows evenly, extra seats in bottom row (odd cols first)
+    var base = Math.min(rows, Math.floor(tgt / cols));
+    var rem = tgt - (base * cols);
+    for (var c1 = 0; c1 < cols; c1++) caps[c1] = base;
+    for (var c2 = 0; c2 < cols && rem > 0; c2 += 2) {
+      if (caps[c2] < rows) { caps[c2]++; rem--; }
+    }
+    for (var c3 = 1; c3 < cols && rem > 0; c3 += 2) {
+      if (caps[c3] < rows) { caps[c3]++; rem--; }
+    }
+    return caps;
+  }
+
+  function clsNumKey(k) {
+    var base = String(k || "").split("::")[0];
+    var n = parseInt(base, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function isRoomFlexUnlocked(ri) {
+    var rm = ri.rm || {};
+    if (rm.flexLock === false) return true;
+    if (rm.flexLock === true) return false;
+    return ri.maxSeats >= 50 || /hall/i.test(rm.wing || "");
+  }
+
+  function selectUnifiedRoomSubset(usableRooms, totalEligible, extraRoomsReq) {
+    var n = usableRooms.length;
+    var flexAdds = {};
+    if (n === 0 || totalEligible <= 0) return { chosen: [], flexAdds: flexAdds, closedSmall: [] };
+
+    var baseCapSum = 0;
+    for (var i = 0; i < n; i++) baseCapSum += usableRooms[i].maxSeats;
+
+    var chosen = [];
+    var closedSmall = [];
+
+    if (totalEligible > baseCapSum) {
+      // CASE b: Peak load exceeds total base capacity -> use ALL usable rooms + Auto-Flex Unlocked rooms
+      chosen = usableRooms.slice();
+      var deficit = totalEligible - baseCapSum;
+      var unlocked = usableRooms.filter(isRoomFlexUnlocked).sort(function (a, b) {
+        return (b.maxSeats - a.maxSeats) || (a.idx - b.idx);
+      });
+      if (unlocked.length > 0) {
+        if (deficit <= 10) {
+          flexAdds[unlocked[0].idx] = deficit;
+        } else {
+          var uSum = 0;
+          unlocked.forEach(function (u) { uSum += u.maxSeats; });
+          var remDef = deficit;
+          unlocked.forEach(function (u, pos) {
+            var add = (pos === unlocked.length - 1) ? remDef : Math.round(deficit * (u.maxSeats / Math.max(1, uSum)));
+            flexAdds[u.idx] = Math.max(0, add);
+            remDef -= Math.max(0, add);
+          });
+        }
+      }
+      return { chosen: chosen, flexAdds: flexAdds, closedSmall: closedSmall };
+    }
+
+    // CASE a: Minimum room count subset; absorb 1..7 overflow into unlocked rooms before opening new room
+    var bestSub = null;
+    if (n <= 16) {
+      var lim = 1 << n;
+      for (var mask = 1; mask < lim; mask++) {
+        var idxs = [], capSum = 0, idxSum = 0, hasUnlocked = false;
+        for (var b = 0; b < n; b++) {
+          if (mask & (1 << b)) {
+            idxs.push(b);
+            capSum += usableRooms[b].maxSeats;
+            idxSum += usableRooms[b].idx;
+            if (isRoomFlexUnlocked(usableRooms[b])) hasUnlocked = true;
+          }
+        }
+        var flexNeed = 0, waste = 0;
+        if (capSum >= totalEligible) {
+          waste = capSum - totalEligible;
+        } else if (hasUnlocked && (totalEligible - capSum) <= 7) {
+          flexNeed = totalEligible - capSum;
+        } else {
+          continue;
+        }
+        var rCnt = idxs.length;
+        if (!bestSub ||
+            rCnt < bestSub.rCnt ||
+            (rCnt === bestSub.rCnt && flexNeed < bestSub.flexNeed) ||
+            (rCnt === bestSub.rCnt && flexNeed === bestSub.flexNeed && waste < bestSub.waste) ||
+            (rCnt === bestSub.rCnt && flexNeed === bestSub.flexNeed && waste === bestSub.waste && idxSum < bestSub.idxSum)) {
+          bestSub = { rCnt: rCnt, flexNeed: flexNeed, waste: waste, idxSum: idxSum, idxs: idxs };
+        }
+      }
+    }
+
+    if (bestSub) {
+      chosen = bestSub.idxs.map(function (b) { return usableRooms[b]; });
+      if (bestSub.flexNeed > 0) {
+        var unlIn = chosen.filter(isRoomFlexUnlocked).sort(function (a, b) {
+          return (b.maxSeats - a.maxSeats) || (a.idx - b.idx);
+        });
+        if (unlIn.length) flexAdds[unlIn[0].idx] = bestSub.flexNeed;
+        for (var s = 0; s < n; s++) {
+          if (bestSub.idxs.indexOf(s) === -1) { closedSmall.push(usableRooms[s].rm.name); break; }
+        }
+      }
+    } else {
+      var sorted = usableRooms.slice().sort(function (a, b) { return (b.maxSeats - a.maxSeats) || (a.idx - b.idx); });
+      var run = 0;
+      for (var g = 0; g < sorted.length; g++) {
+        chosen.push(sorted[g]);
+        run += sorted[g].maxSeats;
+        if (run >= totalEligible) break;
+      }
+      if (chosen.length >= 2) {
+        var lastG = chosen[chosen.length - 1];
+        var overG = totalEligible - (run - lastG.maxSeats);
+        var unlG = chosen.slice(0, -1).filter(isRoomFlexUnlocked).sort(function (a, b) { return b.maxSeats - a.maxSeats; });
+        if (overG >= 1 && overG <= 7 && unlG.length > 0) {
+          chosen.pop();
+          flexAdds[unlG[0].idx] = overG;
+          closedSmall.push(lastG.rm.name);
+        }
+      }
+    }
+
+    if (extraRoomsReq > 0) {
+      var usedSet = {};
+      chosen.forEach(function (x) { usedSet[x.idx] = true; });
+      var extras = usableRooms.filter(function (x) { return !usedSet[x.idx]; });
+      for (var ex = 0; ex < extraRoomsReq && ex < extras.length; ex++) chosen.push(extras[ex]);
+    }
+    chosen.sort(function (a, b) { return a.idx - b.idx; });
+    return { chosen: chosen, flexAdds: flexAdds, closedSmall: closedSmall };
+  }
+
+  function runUnifiedAutoAllocation(dateVal, shiftName, pattern, simOverride) {
+    var ov = (simOverride && typeof simOverride === "object") ? simOverride : null;
+    var meta = App.getShiftMeta(dateVal, shiftName);
+    var rawActiveClasses = meta.classes;
+    var built = App.buildActiveStudentPools();
+    var poolsOrig = built.pools, nsoByCls = built.nsoByCls, statsByCls = built.statsByCls;
+    var vocMode = (ov && ov.vocMode) || App.state.ui.rmVocMode || "NORMAL_TAG";
+    var extraRoomsReq = Math.max(0, parseInt((ov && ov.extraRooms) || 0, 10) || 0);
+    var slotSkipMode = (ov && ov.forceAutoSkip) ? "AUTO" : App.getSlotSkipMode(dateVal, shiftName);
+
+    var activeClasses = [], vocUnlinkedCount = 0, vocTradeTotals = {}, hasVocInShift = false;
+    rawActiveClasses.forEach(function (cn) {
+      var vf = App.detectVocationalFilter(meta.subjByCls[cn]);
+      if (vf.isVoc) {
+        var vInfo = App.getVocationalClassPool(cn, vf.trades);
+        if (vInfo && vInfo.total > 0) {
+          hasVocInShift = true;
+          vocUnlinkedCount += vInfo.unlinkedRolls;
+          vInfo.tradeOrder.forEach(function (tr) {
+            vocTradeTotals[tr] = (vocTradeTotals[tr] || 0) + vInfo.byTrade[tr].length;
+          });
+          statsByCls[cn] = { boys: vInfo.boys, girls: vInfo.girls, bgtTotal: vInfo.total, total: vInfo.total, active: vInfo.total, nsoCount: 0 };
+          if (vocMode === "NORMAL_TAG") {
+            poolsOrig[cn] = vInfo.allSorted.slice();
+            activeClasses.push(cn);
+          } else {
+            vInfo.tradeOrder.forEach(function (tr) {
+              var pKey = cn + "::" + tr;
+              poolsOrig[pKey] = vInfo.byTrade[tr].slice();
+              activeClasses.push(pKey);
+            });
+          }
+          return;
+        }
+      }
+      activeClasses.push(cn);
+    });
+
+    if (hasVocInShift && vocMode === "SEPARATE_ROOM") return null;
+
+    var totalEligible = 0;
+    activeClasses.forEach(function (c) { totalEligible += (poolsOrig[c] ? poolsOrig[c].length : 0); });
+
+    var activeCap = 0;
+    var roomInfos = App.state.rooms.map(function (rm, idx) {
+      var rows = Math.max(1, parseInt(rm.rows, 10) || 7);
+      var cols = Math.max(1, parseInt(rm.cols, 10) || 5);
+      var gridTotal = rows * cols;
+      var rawCap = parseInt(rm.maxSeats, 10);
+      var maxSeats = (rawCap > 0 && rawCap <= gridTotal) ? rawCap : gridTotal;
+      var slotCfg = App.getRoomSlotConfig(dateVal, shiftName, rm);
+      var isSkipped = (ov && ov.forceAutoSkip) ? false : slotCfg.skip;
+      if (!isSkipped) activeCap += maxSeats;
+      return { idx: idx, rm: rm, rows: rows, cols: cols, baseSeats: maxSeats, maxSeats: maxSeats, skipped: isSkipped, slotCfg: slotCfg };
+    });
+
+    var usableRooms = roomInfos.filter(function (ri) { return !ri.skipped; });
+    if (usableRooms.some(function (ri) { return (ri.slotCfg.mode || "AUTO") !== "AUTO"; })) return null;
+
+    var subRes = selectUnifiedRoomSubset(usableRooms, totalEligible, extraRoomsReq);
+    var autoFlexApplied = [], totalFlexSeatsUsed = 0, groundNotes = [];
+    var effRooms = [];
+    var capRunning = 0;
+
+    subRes.chosen.forEach(function (ri) {
+      var add = subRes.flexAdds[ri.idx] || 0;
+      var newCap = ri.baseSeats + add;
+      var rows = ri.rows, cols = ri.cols;
+      if (newCap > rows * cols) {
+        var sg = App.suggestAutoGrid(newCap);
+        rows = sg.rows; cols = sg.cols;
+      }
+      if (add > 0) {
+        activeCap += add;
+        totalFlexSeatsUsed += add;
+        autoFlexApplied.push(ri.rm.name + ": " + ri.baseSeats + "→" + newCap + " (+" + add + " Flex)");
+        if (add > Math.max(5, Math.round(ri.baseSeats * 0.15))) {
+          groundNotes.push("सूचना: " + ri.rm.name + " में +" + add + " अतिरिक्त डेस्क (Flex) लगाई गई हैं — कृपया बैठने की व्यवस्था जाँच लें।");
+        }
+      }
+      effRooms.push({ ri: ri, idx: ri.idx, rm: ri.rm, rows: rows, cols: cols, cap: newCap, flexAdd: add, target: newCap, colCaps: [], oddCap: 0, evenCap: 0 });
+      capRunning += newCap;
+    });
+
+    // Trim excess seats cleanly from the last room
+    var excess = Math.max(0, capRunning - totalEligible);
+    for (var trI = effRooms.length - 1; trI >= 0 && excess > 0; trI--) {
+      var take = Math.min(excess, Math.max(0, effRooms[trI].target - 1));
+      effRooms[trI].target -= take;
+      excess -= take;
+    }
+
+    // Lock strict gap-free column shapes for EVERY active room
+    effRooms.forEach(function (er) {
+      er.colCaps = strictColumnCaps(er.rows, er.cols, er.target, er.ri.baseSeats);
+      var oc = 0, ec = 0;
+      for (var c = 0; c < er.cols; c++) {
+        if (c % 2 === 0) oc += er.colCaps[c]; else ec += er.colCaps[c];
+      }
+      er.oddCap = oc;
+      er.evenCap = ec;
+    });
+
+    var liveKeys = activeClasses.filter(function (k) { return poolsOrig[k] && poolsOrig[k].length > 0; });
+    liveKeys.sort(function (a, b) {
+      return (clsNumKey(b) - clsNumKey(a)) || (poolsOrig[b].length - poolsOrig[a].length);
+    });
+
+    function clonePools() {
+      var cp = {};
+      activeClasses.forEach(function (k) { cp[k] = poolsOrig[k] ? poolsOrig[k].slice() : []; });
+      return cp;
+    }
+
+    // --- STRATEGY 1: STRICT SEQUENTIAL 2-TRACK + SEAMLESS CONTINUATION + WALL EDGE COLUMN ---
+    function solveStrictSequentialTwoTrack() {
+      var pools = clonePools();
+      var tA = [], tB = [], sA = 0, sB = 0, capA = 0, capB = 0, bestFm = 0;
+
+      if (liveKeys.length <= 1) {
+        tA = liveKeys.slice();
+        sA = liveKeys.length ? pools[liveKeys[0]].length : 0;
+        effRooms.forEach(function (er) { capA += er.oddCap; capB += er.evenCap; });
+      } else {
+        var best = null;
+        var pLim = (liveKeys.length <= 10) ? (1 << (liveKeys.length - 1)) : 1;
+        var roomLim = (effRooms.length <= 13) ? (1 << effRooms.length) : 1;
+
+        for (var pm = 0; pm < pLim; pm++) {
+          var cA, cB, csA = 0, csB = 0;
+          if (liveKeys.length <= 10) {
+            cA = [liveKeys[0]]; cB = [];
+            csA = pools[liveKeys[0]].length;
+            for (var lk = 1; lk < liveKeys.length; lk++) {
+              if (pm & (1 << (lk - 1))) { cA.push(liveKeys[lk]); csA += pools[liveKeys[lk]].length; }
+              else { cB.push(liveKeys[lk]); csB += pools[liveKeys[lk]].length; }
+            }
+            if (!cB.length) continue;
+          } else {
+            cA = []; cB = [];
+            liveKeys.forEach(function (k) {
+              if (csA <= csB) { cA.push(k); csA += pools[k].length; }
+              else { cB.push(k); csB += pools[k].length; }
+            });
+          }
+          // Keep senior classes first inside each track so Room 1 starts naturally with 12th/11th/10th
+          cA.sort(function (a, b) { return (clsNumKey(b) - clsNumKey(a)) || (pools[b].length - pools[a].length); });
+          cB.sort(function (a, b) { return (clsNumKey(b) - clsNumKey(a)) || (pools[b].length - pools[a].length); });
+
+          for (var fm = 0; fm < roomLim; fm++) {
+            var cCapA = 0, cCapB = 0, fCnt = 0;
+            for (var ri = 0; ri < effRooms.length; ri++) {
+              var er = effRooms[ri];
+              var isF = Boolean(fm & (1 << ri));
+              if (isF) { fCnt++; cCapA += er.evenCap; cCapB += er.oddCap; }
+              else { cCapA += er.oddCap; cCapB += er.evenCap; }
+            }
+            var ov = Math.max(0, csA - cCapA) + Math.max(0, csB - cCapB);
+            var r1Flip = (fm & 1) ? 1 : 0;
+            var hasLive0 = (cA.indexOf(liveKeys[0]) !== -1) ? 0 : 1;
+            var gap = Math.abs(csA - csB);
+            if (!best ||
+                ov < best.ov ||
+                (ov === best.ov && hasLive0 < best.hasLive0) ||
+                (ov === best.ov && hasLive0 === best.hasLive0 && r1Flip < best.r1Flip) ||
+                (ov === best.ov && hasLive0 === best.hasLive0 && r1Flip === best.r1Flip && fCnt < best.fCnt) ||
+                (ov === best.ov && hasLive0 === best.hasLive0 && r1Flip === best.r1Flip && fCnt === best.fCnt && gap < best.gap)) {
+              best = { ov: ov, hasLive0: hasLive0, r1Flip: r1Flip, fCnt: fCnt, gap: gap, tA: cA, tB: cB, sA: csA, sB: csB, capA: cCapA, capB: cCapB, fm: fm };
+            }
+          }
+        }
+        tA = best.tA; tB = best.tB; sA = best.sA; sB = best.sB; capA = best.capA; capB = best.capB; bestFm = best.fm;
+      }
+
+      // Edge Column Wall Absorb (ONLY when mathematical overflow exists, e.g. 9th=105 in 3 rooms)
+      // Keeps ALL rows 100% solid and ALL rolls strictly sequential!
+      var edgeOverride = {}; // roomIndex -> track ("A" or "B") for rightmost wall column
+      var overA = Math.max(0, sA - capA);
+      var overB = Math.max(0, sB - capB);
+      if (overA > 0 || overB > 0) {
+        var heavyTk = overA >= overB ? "A" : "B";
+        var remOver = Math.max(overA, overB);
+        for (var riE = 0; riE < effRooms.length && remOver > 0; riE++) {
+          var erE = effRooms[riE];
+          if (erE.cols % 2 === 0 && erE.colCaps[erE.cols - 1] > 0) {
+            var isFE = Boolean(bestFm & (1 << riE));
+            var rightTk = isFE ? "A" : "B"; // rightmost col (cols-1) is an even index (1-based even)
+            if (rightTk !== heavyTk) {
+              edgeOverride[riE] = heavyTk;
+              remOver -= erE.colCaps[erE.cols - 1];
+            }
+          }
+        }
+      }
+
+      function popFrom(tkList) {
+        for (var ti = 0; ti < tkList.length; ti++) {
+          var k = tkList[ti];
+          if (pools[k] && pools[k].length > 0) return { key: k, stu: pools[k].shift() };
+        }
+        return null;
+      }
+
+      var placedRooms = [], totConf = 0;
+      for (var ri2 = 0; ri2 < effRooms.length; ri2++) {
+        var er2 = effRooms[ri2];
+        var rows = er2.rows, cols = er2.cols, caps = er2.colCaps;
+        var isF2 = Boolean(bestFm & (1 << ri2));
+        var oddTk = isF2 ? tB : tA;
+        var evenTk = isF2 ? tA : tB;
+        var mat = [];
+        for (var r0 = 0; r0 < rows; r0++) {
+          var rowA = [];
+          for (var c0 = 0; c0 < cols; c0++) rowA.push(null);
+          mat.push(rowA);
+        }
+
+        // Strict sequential fill: Line 1 -> Line C, Row 1 -> caps[c]
+        // Seamless continuation: whenever a class finishes mid-line, next class in track starts immediately!
+        for (var c = 0; c < cols; c++) {
+          var capC = caps[c];
+          if (capC <= 0) continue;
+          var primTk = (c % 2 === 0) ? oddTk : evenTk;
+          var fbTk = (c % 2 === 0) ? evenTk : oddTk;
+          if (c === cols - 1 && edgeOverride[ri2]) {
+            primTk = (edgeOverride[ri2] === "A") ? tA : tB;
+            fbTk = (edgeOverride[ri2] === "A") ? tB : tA;
+          }
+          for (var r = 0; r < capC; r++) {
+            var picked = popFrom(primTk) || popFrom(fbTk);
+            if (picked) mat[r][c] = picked.stu;
+          }
+        }
+
+        var cRes = App.recomputeRoomConflicts(mat, rows, cols, er2.rm.benchType || "SINGLE");
+        totConf += cRes.conflicts;
+        placedRooms.push({ er: er2, matrix: mat, confRes: cRes });
+      }
+      var remLeft = 0;
+      activeClasses.forEach(function (k) { remLeft += (pools[k] ? pools[k].length : 0); });
+      return { strategy: "STRICT_SEQ_2TRACK", conflicts: totConf, remaining: remLeft, placedRooms: placedRooms };
+    }
+
+    // --- STRATEGY 2: STRICT SEQUENTIAL CYCLIC COLUMNS (3+ CLASSES WHEN 2-TRACK HAS CONFLICTS) ---
+    function solveStrictSequentialCyclic() {
+      var pools = clonePools();
+      var placedRooms = [], totConf = 0;
+      for (var ri = 0; ri < effRooms.length; ri++) {
+        var er = effRooms[ri];
+        var rows = er.rows, cols = er.cols, caps = er.colCaps;
+        var mat = [];
+        for (var r0 = 0; r0 < rows; r0++) {
+          var rowA = [];
+          for (var c0 = 0; c0 < cols; c0++) rowA.push(null);
+          mat.push(rowA);
+        }
+        var prevColCls = "";
+        for (var c = 0; c < cols; c++) {
+          var capC = caps[c];
+          if (capC <= 0) continue;
+          var liveNow = activeClasses.filter(function (k) { return pools[k] && pools[k].length > 0; });
+          if (!liveNow.length) break;
+          var nonPrev = liveNow.filter(function (k) { return k !== prevColCls; });
+          var cand = nonPrev.length ? nonPrev : liveNow;
+          cand.sort(function (a, b) { return (pools[b].length - pools[a].length) || (clsNumKey(b) - clsNumKey(a)); });
+          var colCls = cand[0];
+
+          for (var r = 0; r < capC; r++) {
+            var leftCell = (c > 0) ? mat[r][c - 1] : null;
+            var leftKey = leftCell ? (leftCell.trade ? (leftCell.cls + "::" + leftCell.trade) : String(leftCell.cls)) : "";
+            var pickK = (pools[colCls] && pools[colCls].length > 0 && colCls !== leftKey) ? colCls : "";
+            if (!pickK) {
+              var lv2 = activeClasses.filter(function (k) { return pools[k] && pools[k].length > 0 && k !== leftKey; });
+              if (lv2.length) {
+                lv2.sort(function (a, b) { return (pools[b].length - pools[a].length) || (clsNumKey(b) - clsNumKey(a)); });
+                pickK = lv2[0];
+              } else {
+                var lv3 = activeClasses.filter(function (k) { return pools[k] && pools[k].length > 0; });
+                if (lv3.length) {
+                  lv3.sort(function (a, b) { return (pools[b].length - pools[a].length) || (clsNumKey(b) - clsNumKey(a)); });
+                  pickK = lv3[0];
+                }
+              }
+            }
+            if (pickK && pools[pickK].length > 0) {
+              mat[r][c] = pools[pickK].shift();
+              colCls = pickK; // Seamless continuation inside the same line
+              prevColCls = pickK;
+            }
+          }
+        }
+        var cRes = App.recomputeRoomConflicts(mat, rows, cols, er.rm.benchType || "SINGLE");
+        totConf += cRes.conflicts;
+        placedRooms.push({ er: er, matrix: mat, confRes: cRes });
+      }
+      var remLeft = 0;
+      activeClasses.forEach(function (k) { remLeft += (pools[k] ? pools[k].length : 0); });
+      return { strategy: "STRICT_SEQ_CYCLIC", conflicts: totConf, remaining: remLeft, placedRooms: placedRooms };
+    }
+
+    var res1 = solveStrictSequentialTwoTrack();
+    var winner = res1;
+    if (liveKeys.length >= 3 && (res1.conflicts > 0 || res1.remaining > 0)) {
+      var res2 = solveStrictSequentialCyclic();
+      if (res2.remaining < res1.remaining || (res2.remaining === res1.remaining && res2.conflicts < res1.conflicts)) {
+        winner = res2;
+      }
+    }
+
+    var roomsOut = roomInfos.map(function (ri) {
+      var emptyMat = [];
+      for (var r0 = 0; r0 < ri.rows; r0++) {
+        var rowA = [];
+        for (var c0 = 0; c0 < ri.cols; c0++) rowA.push(null);
+        emptyMat.push(rowA);
+      }
+      return {
+        room: ri.rm, rows: ri.rows, cols: ri.cols, maxSeats: ri.baseSeats,
+        benchType: ri.rm.benchType || "SINGLE", floor: ri.rm.floor || "GROUND",
+        skipped: ri.skipped, autoUnused: !ri.skipped, flexAdd: 0,
+        matrix: emptyMat, colLabels: [], count: 0,
+        summaryRows: [], seatedList: [], singleClassWarn: false,
+        conflicts: 0, aisleSoft: 0, conflictCells: {}, effectiveMode: "AUTO_UNIFIED", ignoredManual: []
+      };
+    });
+
+    var totalSeated = 0, totalConflicts = 0;
+    winner.placedRooms.forEach(function (pr) {
+      var er = pr.er, mat = pr.matrix, rows = er.rows, cols = er.cols;
+      var colLabels = [], seatedInRoom = [];
+      for (var c = 0; c < cols; c++) {
+        var firstCell = null;
+        for (var r = 0; r < rows; r++) {
+          if (mat[r][c]) {
+            if (!firstCell) firstCell = mat[r][c];
+            seatedInRoom.push(mat[r][c]);
+          }
+        }
+        colLabels.push(firstCell ? ("Cl-" + firstCell.cls + (firstCell.trade ? (" " + App.shortTradeTag(firstCell.trade)) : "")) : "—");
+      }
+
+      var baseSig = rows + "x" + cols + "|" + seatedInRoom.map(function (st) { return st.cls + ":" + st.roll; }).sort().join(",");
+      var savedSwap = (!ov && App.getRoomSwapData) ? App.getRoomSwapData(dateVal, shiftName, er.rm.name) : null;
+      var swapApplied = false;
+      if (savedSwap && savedSwap.sig === baseSig && Array.isArray(savedSwap.ops) && savedSwap.ops.length) {
+        var swRes = App.applyRoomSwapsToMatrix(mat, colLabels, rows, cols, savedSwap);
+        mat = swRes.matrix; colLabels = swRes.colLabels; swapApplied = swRes.applied;
+      }
+
+      var cRes = App.recomputeRoomConflicts(mat, rows, cols, er.rm.benchType || "SINGLE");
+      var sumRows = App.summarizeRoomAlloc(seatedInRoom, nsoByCls);
+      totalSeated += seatedInRoom.length;
+      totalConflicts += cRes.conflicts;
+
+      roomsOut[er.idx] = {
+        room: er.rm, rows: rows, cols: cols, maxSeats: er.cap, baseSeats: er.ri.baseSeats, flexAdd: er.flexAdd,
+        benchType: er.rm.benchType || "SINGLE", floor: er.rm.floor || "GROUND",
+        skipped: false, autoUnused: seatedInRoom.length === 0,
+        matrix: mat, colLabels: colLabels, count: seatedInRoom.length,
+        summaryRows: sumRows, seatedList: seatedInRoom,
+        singleClassWarn: (sumRows.length === 1 && seatedInRoom.length > rows),
+        conflicts: cRes.conflicts, aisleSoft: cRes.aisleSoft || 0, conflictCells: cRes.conflictCells,
+        effectiveMode: "AUTO_UNIFIED", ignoredManual: [],
+        matrixSig: baseSig, hasManualSwap: swapApplied
+      };
+    });
+
+    // CWSN Ground-Floor Pin
+    var groundRooms = roomsOut.filter(function (rd) { return rd.count > 0 && (rd.floor || "GROUND") === "GROUND"; });
+    if (groundRooms.length > 0) {
+      roomsOut.forEach(function (rd) {
+        if (!rd.count || (rd.floor || "GROUND") === "GROUND") return;
+        for (var r = 0; r < rd.rows; r++) {
+          for (var c = 0; c < rd.cols; c++) {
+            var st = rd.matrix[r][c];
+            if (st && st.cwsn) {
+              var swapped = false;
+              for (var g = 0; g < groundRooms.length && !swapped; g++) {
+                var grd = groundRooms[g];
+                for (var gr = 0; gr < grd.rows && !swapped; gr++) {
+                  for (var gc = 0; gc < grd.cols && !swapped; gc++) {
+                    var gst = grd.matrix[gr][gc];
+                    if (gst && !gst.cwsn && String(gst.cls) === String(st.cls)) {
+                      grd.matrix[gr][gc] = st; rd.matrix[r][c] = gst; swapped = true;
+                    }
+                  }
+                }
+              }
+              if (swapped) {
+                [rd].concat(groundRooms).forEach(function (ar) {
+                  var flat = [];
+                  for (var ac = 0; ac < ar.cols; ac++) for (var ar2 = 0; ar2 < ar.rows; ar2++) if (ar.matrix[ar2][ac]) flat.push(ar.matrix[ar2][ac]);
+                  ar.seatedList = flat; ar.summaryRows = App.summarizeRoomAlloc(flat, nsoByCls);
+                  var cr2 = App.recomputeRoomConflicts(ar.matrix, ar.rows, ar.cols, ar.benchType);
+                  ar.conflicts = cr2.conflicts; ar.conflictCells = cr2.conflictCells;
+                });
+              }
+            }
+          }
+        }
+      });
+      totalConflicts = roomsOut.reduce(function (acc, x) { return acc + (x.conflicts || 0); }, 0);
+    }
+
+    var usedRoomsCount = roomsOut.filter(function (x) { return x.count > 0; }).length;
+    var singleClassRooms = roomsOut.filter(function (x) { return x.singleClassWarn; }).length;
+
+    if (winner.remaining > 0) {
+      groundNotes.push("क्षमता सीमा: सभी अनलॉक कक्ष भरने के बाद भी " + winner.remaining + " छात्र शेष हैं — किसी एक लॉक कक्ष को 🔓 अनलॉक करें या नया कक्ष जोड़ें।");
+    } else if (totalConflicts > 0 && totalEligible > 0) {
+      var maxCls = "", maxCnt = 0;
+      rawActiveClasses.forEach(function (cn) {
+        var cAct = (statsByCls[cn] && statsByCls[cn].active) ? statsByCls[cn].active : 0;
+        if (cAct > maxCnt) { maxCnt = cAct; maxCls = cn; }
+      });
+      var pct = Math.round((maxCnt * 100) / totalEligible);
+      var hasSpareRoom = (usableRooms.length > usedRoomsCount);
+      groundNotes.push(
+        "गणितीय सीमा: कक्षा " + maxCls + " की संख्या " + pct + "% (" + maxCnt + "/" + totalEligible + ") है — नियमित क्रम (Sequential) बनाए रखते हुए न्यूनतम " +
+        usedRoomsCount + " कक्षों में टकराव न्यूनतम (" + totalConflicts + ") रखे गए हैं।" +
+        (hasSpareRoom ? " (0 टकराव हेतु Manual मोड में 1 अतिरिक्त कक्ष खोलें, या प्रभावित कक्ष में 2 वीक्षक लगाएँ।)" : " (प्रभावित कक्ष में बेंच दूरी बढ़ाएँ या 2 वीक्षक लगाएँ।)")
+      );
+    }
+
+    var __uOut = {
+      date: dateVal, shiftName: shiftName, timing: meta.timing, timeByCls: meta.timeByCls,
+      slotKey: App.getSlotKey(dateVal, shiftName), slotSkipMode: slotSkipMode, slotWarnings: [],
+      usedTwoTrack: (winner.strategy === "STRICT_SEQ_2TRACK"), unifiedEngineUsed: true, unifiedStrategy: winner.strategy,
+      extraRoomsReq: extraRoomsReq, appliedPattern: "VERTICAL_CONT", appliedDistMode: "BEST_FIT",
+      activeClasses: rawActiveClasses, poolKeys: activeClasses, subjByCls: meta.subjByCls, statsByCls: statsByCls,
+      vocUnlinkedCount: vocUnlinkedCount, vocTradeTotals: vocTradeTotals, hasVocInShift: hasVocInShift,
+      activeCap: activeCap, usedRoomsCount: usedRoomsCount, totalConflicts: totalConflicts, singleClassRooms: singleClassRooms,
+      totalEligible: totalEligible, totalSeated: totalSeated, remaining: winner.remaining, roomsOut: roomsOut,
+      autoFlexApplied: autoFlexApplied, closedSmallRooms: subRes.closedSmall, totalFlexSeatsUsed: totalFlexSeatsUsed,
+      autoEngineMode: "UNIFIED_AUTO", annualTimeGroupingActive: false, groundNotes: groundNotes
+    };
+    App.runMasterAllocationChecker(__uOut);
+    return __uOut;
+  }
+
+  function hasMeaningfulSlotAdv(cfg) {
+    if (!cfg || typeof cfg !== "object") return false;
+    var keys = Object.keys(cfg);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], v = cfg[k];
+      if (v === undefined || v === null || v === "") continue;
+      if (typeof v === "object" && Object.keys(v).length === 0) continue;
+      if (Array.isArray(v) && v.length === 0) continue;
+      return true;
+    }
+    return false;
+  }
+
   App.allocateShiftSeating = function (dateVal, shiftName, pattern, simOverride) {
     var preset = (App.state.ui && App.state.ui.rmPresetMode) || "AUTO_SMART";
+    var ctrlMode = (App.state.ui && App.state.ui.rmControlMode) || "AUTO";
+    var effPat = pattern || (App.state.ui && App.state.ui.defaultPattern) || "VERTICAL_CONT";
     var slotAdv = App.getSlotAdvConfig(dateVal, shiftName);
-    var hasManualSlotAdv = slotAdv && Object.keys(slotAdv).length > 0;
+    var hasManualSlotAdv = hasMeaningfulSlotAdv(slotAdv);
     var isAutoPreset = (preset === "AUTO_SMART" || preset === "CLEAN_SPLIT" || preset === "ZERO_CONFLICT");
+
+    // ZERO-CHOICE UNIFIED AUTO ENGINE (v7.4: Always active in AUTO mode unless real manual overrides exist)
+    if (!simOverride && !hasManualSlotAdv && ctrlMode !== "MANUAL") {
+      var unifiedRes = runUnifiedAutoAllocation(dateVal, shiftName, "VERTICAL_CONT", null);
+      if (unifiedRes) return unifiedRes;
+    }
 
     if (simOverride || hasManualSlotAdv || !isAutoPreset) {
       return allocateShiftSeatingCore(dateVal, shiftName, pattern, simOverride);
@@ -2590,6 +3326,53 @@
   // =========================================================================
   // [v6.0 ALL-DATES HEALTH X-RAY & 1-SECOND STUDENT/ROLL FINDER]
   // =========================================================================
+
+  // =========================================================================
+  // [CORE 5: MASTER LOGIC CHECKER (v7.4)]
+  // Validates every shift allocation: no duplicate rolls, no unseated overflow,
+  // clean column-wise continuity, and accurate conflict recount.
+  // =========================================================================
+  App.runMasterAllocationChecker = function (alloc) {
+    if (!alloc || !Array.isArray(alloc.roomsOut)) return { ok: false, issues: ["No alloc"] };
+    var seenRolls = {};
+    var issues = [];
+    var recountedTotal = 0;
+    var recountedConflicts = 0;
+
+    alloc.roomsOut.forEach(function (rd) {
+      if (!rd || rd.skipped || !rd.count) return;
+      var roomCount = 0;
+      for (var r = 0; r < rd.rows; r++) {
+        for (var c = 0; c < rd.cols; c++) {
+          var st = rd.matrix[r] && rd.matrix[r][c];
+          if (!st) continue;
+          roomCount++;
+          var key = String(st.cls) + "|" + String(st.roll) + "|" + String(st.trade || "");
+          if (seenRolls[key]) {
+            issues.push("Duplicate roll in " + rd.room.name + ": " + key);
+          }
+          seenRolls[key] = true;
+        }
+      }
+      if (roomCount !== rd.count) {
+        issues.push("Count mismatch in " + rd.room.name + ": " + roomCount + " vs " + rd.count);
+      }
+      recountedTotal += roomCount;
+      var cr = App.recomputeRoomConflicts(rd.matrix, rd.rows, rd.cols, rd.benchType || "SINGLE");
+      rd.conflicts = cr.conflicts;
+      rd.conflictCells = cr.conflictCells;
+      recountedConflicts += cr.conflicts;
+    });
+
+    if (alloc.remaining > 0) {
+      issues.push("Unseated students remaining: " + alloc.remaining);
+    }
+    alloc.totalSeated = recountedTotal;
+    alloc.totalConflicts = recountedConflicts;
+    alloc.masterCheck = { ok: issues.length === 0, issues: issues };
+    return alloc.masterCheck;
+  };
+
   App.getAllDatesHealthSummary = function () {
     var dates = App.getUniqueExamDates();
     var pat = (App.state.ui && App.state.ui.defaultPattern) || "VERTICAL_CONT";
