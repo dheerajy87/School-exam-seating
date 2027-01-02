@@ -5543,12 +5543,119 @@
     });
   }
 
+
+  // =========================================================================
+  // [V10.3: 1-TAP DIRECT A4 PDF EXPORT, LIQUID GLASS MORE POPOVER & MOB FIT]
+  // =========================================================================
+  function exportDirectA4Pdf() {
+    var area = $("printOutputArea");
+    if (!area) { App.showToast("प्रिंट प्रीव्यू उपलब्ध नहीं है।"); return; }
+    var sheets = area.querySelectorAll(".print-sheet, .compact-all-page, .award-a4-page, .sticker-a4-page");
+    var targets = sheets.length ? Array.prototype.slice.call(sheets) : [area];
+
+    if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) {
+      App.showToast("⚠️ सीधा PDF बनाने के लिए हल्का इंटरनेट चाहिए — ऑफ़लाइन में 🖨️ प्रिंट या Chrome में खोलकर Save as PDF करें।");
+      safePrintDocument(true);
+      return;
+    }
+
+    var isLand = (App.state.ui.prFormat === "COMBINED_TT" || App.state.ui.prFormat === "COMPACT_ALL_ROOMS");
+    App.showToast("📥 A4 PDF तैयार हो रही है (" + targets.length + " पेज)...");
+
+    var jsPDFCtor = window.jspdf.jsPDF;
+    var pdf = new jsPDFCtor({ orientation: isLand ? "landscape" : "portrait", unit: "mm", format: "a4" });
+    var pw = pdf.internal.pageSize.getWidth();
+    var ph = pdf.internal.pageSize.getHeight();
+    var margin = 6;
+    var idx = 0;
+
+    function renderNextPage() {
+      if (idx >= targets.length) {
+        var fname = "Exam_Seating_A4_" + (App.state.ui.prDate || "Sheet") + ".pdf";
+        try {
+          var pdfBlob = pdf.output("blob");
+          if (navigator.share && pdfBlob) {
+            var pdfFile = new File([pdfBlob], fname, { type: "application/pdf" });
+            if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
+              navigator.share({ files: [pdfFile], title: "Exam Seating A4 PDF" })
+                .then(function () { App.showToast("✅ PDF सीधे शेयर / सेव हो गई!"); })
+                .catch(function () {
+                  pdf.save(fname);
+                  App.showToast("✅ " + fname + " फ़ोन के Files → Downloads में सेव हो गई!");
+                });
+              return;
+            }
+          }
+        } catch (err) {}
+        pdf.save(fname);
+        App.showToast("✅ " + fname + " फ़ोन के Files → Downloads में सेव हो गई!");
+        return;
+      }
+      var el = targets[idx];
+      window.html2canvas(el, { scale: 1.8, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+        if (idx > 0) pdf.addPage();
+        var imgData = canvas.toDataURL("image/jpeg", 0.92);
+        var maxW = pw - margin * 2;
+        var maxH = ph - margin * 2;
+        var ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        var drawW = canvas.width * ratio;
+        var drawH = canvas.height * ratio;
+        var x = (pw - drawW) / 2;
+        pdf.addImage(imgData, "JPEG", x, margin, drawW, drawH);
+        idx++;
+        renderNextPage();
+      }).catch(function () {
+        App.showToast("⚠️ PDF बनाने में त्रुटि आई — कृपया 🖨️ प्रिंट / नई विंडो उपयोग करें।");
+      });
+    }
+    renderNextPage();
+  }
+
+  function bindV103Features() {
+    // 1. Direct A4 PDF Export (Desktop + Mobile)
+    on("btnExportDirectPdf", "click", exportDirectA4Pdf);
+    on("btnMobPsDirectPdf", "click", exportDirectA4Pdf);
+
+    // 2. iOS Liquid Glass "More" Popover
+    on("btnMobGlassMore", "click", function (e) {
+      e.stopPropagation();
+      var pop = $("mobGlassMorePop");
+      if (!pop) return;
+      var openNow = pop.classList.toggle("open");
+      this.setAttribute("aria-expanded", openNow ? "true" : "false");
+    });
+    document.addEventListener("click", function (e) {
+      var pop = $("mobGlassMorePop"), btn = $("btnMobGlassMore");
+      if (pop && pop.classList.contains("open") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        pop.classList.remove("open");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+      if (e.target.closest && e.target.closest(".glass-more-item")) {
+        if (pop) pop.classList.remove("open");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    // 3. Mobile A4 Preview Smart Fit-to-Screen Toggle (Default ON on mobile!)
+    var stage = $("prPreviewStage");
+    if (stage && window.innerWidth && window.innerWidth <= 900) {
+      stage.classList.add("mob-fit-a4");
+    }
+    on("btnMobPsFitToggle", "click", function () {
+      var st = $("prPreviewStage");
+      if (!st) return;
+      var isFit = st.classList.toggle("mob-fit-a4");
+      App.showToast(isFit ? "🔍 A4 स्मार्ट फ़िट-टू-स्क्रीन सक्रिय" : "🔎 100% फ़ुल ज़ूम व्यू सक्रिय");
+    });
+  }
+
   function boot() {
     try {
       bindEvents();
       bindV10Features();
       bindV101Features();
       bindV102Features();
+      bindV103Features();
 
   // v6.6 Auto-Hide Left Sidebar Toggle & 3-Main-View Print Center
   document.addEventListener("click", function (e) {

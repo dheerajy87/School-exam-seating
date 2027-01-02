@@ -1681,3 +1681,311 @@ body.dark-mode .v102-hpill.ok { color: #34D399; }
     print-color-adjust: exact !important;
   }
 }
+
+
+/* =========================================================================
+   V10.3 MOBILE NATIVE POLISH: iOS LIQUID GLASS BAR, ZERO-SCROLL CARDS & FIT
+   ========================================================================= */
+
+.glass-more-pop { display: none; }
+.btn-glass-ico {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  body {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 1. Eliminate Double Header on Mobile: Keep 1 clean .mobile-header + slim Roll Search bar */
+  .saas-topbar {
+    padding: 7px 10px !important;
+    margin: 0 0 12px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .saas-topbar .topbar-left,
+  .saas-topbar .topbar-right {
+    display: none !important;
+  }
+  .topbar-search-wrap {
+    order: 1 !important;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* 2. iPhone Safari Auto-Zoom Fix (16px minimum on form inputs outside A4 print sheets) */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .print-sheet input,
+  .print-sheet select {
+    font-size: 12px !important;
+  }
+
+  /* 3. iOS Liquid Glass Floating Bottom Navigation Capsule (WhatsApp iPhone Style) */
+  .bottom-nav.glass-bottom-nav {
+    display: block !important;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(20px) saturate(185%);
+    -webkit-backdrop-filter: blur(20px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 10px 30px rgba(20, 28, 25, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    z-index: 120;
+  }
+  body.dark-mode .bottom-nav.glass-bottom-nav {
+    background: rgba(28, 34, 31, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .bottom-nav.glass-bottom-nav .bottom-nav-inner {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .bottom-nav.glass-bottom-nav .bnav-btn {
+    min-height: 48px;
+    border-radius: 999px;
+    font-size: 10.2px;
+    font-weight: 700;
+    color: var(--ink-2);
+    background: transparent;
+    padding: 4px 2px;
+    gap: 2px;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  }
+  .bottom-nav.glass-bottom-nav .bnav-btn.active {
+    background: rgba(5, 150, 105, 0.14);
+    color: var(--primary-dark);
+    box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.22);
+  }
+  body.dark-mode .bottom-nav.glass-bottom-nav .bnav-btn.active {
+    background: rgba(16, 185, 129, 0.22);
+    color: #34D399;
+  }
+
+  /* Frosted Liquid Glass "More" Popover */
+  .glass-more-pop {
+    position: fixed;
+    right: 14px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: 220px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(22px) saturate(190%);
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 18px;
+    padding: 7px;
+    box-shadow: 0 16px 36px rgba(20, 28, 25, 0.18);
+    z-index: 125;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+  body.dark-mode .glass-more-pop {
+    background: rgba(28, 34, 31, 0.88);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .glass-more-pop.open { display: flex; }
+  .glass-more-item {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+    background: transparent;
+    color: var(--ink);
+    border: none;
+    border-radius: 12px;
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .glass-more-item:hover, .glass-more-item.active {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+  body.dark-mode .glass-more-item.active { color: #34D399; }
+
+  /* 4. Matching Liquid Glass Floating Mobile Print Capsule (Right above Bottom Nav) */
+  #tab-print.active {
+    padding-bottom: 76px;
+  }
+  .ps-mobile-sticky-bar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: 112;
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(5, 150, 105, 0.28);
+    border-radius: 999px;
+    padding: 6px 8px;
+    box-shadow: 0 8px 24px rgba(20, 28, 25, 0.14);
+  }
+  body.dark-mode .ps-mobile-sticky-bar {
+    background: rgba(28, 34, 31, 0.84);
+    border-color: rgba(16, 185, 129, 0.32);
+  }
+  .ps-mobile-sticky-bar .btn-print-hero {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 12.8px;
+  }
+  .ps-settings-pop {
+    bottom: calc(134px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 5. Mobile A4 Preview Smart Fit-to-Screen */
+  .print-preview-stage.mob-fit-a4 {
+    overflow-x: hidden !important;
+    padding: 6px !important;
+  }
+  .print-preview-stage.mob-fit-a4 .print-sheet,
+  .print-preview-stage.mob-fit-a4 .compact-all-page,
+  .print-preview-stage.mob-fit-a4 .award-a4-page {
+    padding: 8px !important;
+  }
+  .print-preview-stage.mob-fit-a4 .seat-table td,
+  .print-preview-stage.mob-fit-a4 .official-table th,
+  .print-preview-stage.mob-fit-a4 .official-table td {
+    font-size: 10px !important;
+    padding: 2px 1.5px !important;
+  }
+  .toast {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* =========================================================================
+   ZERO HORIZONTAL-SCROLL MOBILE STACKED CARDS FOR ALL 5 LARGE TABLES (<= 768px)
+   ========================================================================= */
+@media (max-width: 768px) {
+  .table-wrap:has(.mob-card-tbl) {
+    border: none;
+    background: transparent;
+    overflow-x: visible;
+  }
+  .mob-card-tbl,
+  .mob-card-tbl tbody {
+    display: block;
+    width: 100%;
+    background: transparent;
+  }
+  .mob-card-tbl thead {
+    display: none;
+  }
+  .mob-card-tbl tr {
+    display: block;
+    background: var(--surface) !important;
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-xs);
+  }
+  .mob-card-tbl td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border: none;
+    border-bottom: 1px dashed var(--line);
+    text-align: right;
+    width: 100%;
+  }
+  .mob-card-tbl td:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .mob-card-tbl td::before {
+    font-size: 11.8px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: left;
+    flex: 0 0 42%;
+  }
+  .mob-card-tbl td > input,
+  .mob-card-tbl td > select {
+    max-width: 56%;
+    min-width: 0 !important;
+  }
+
+  /* Tab 3: Class & Roll Allotment Labels */
+  .mob-tbl-stu td:nth-child(1)::before { content: "कक्षा"; }
+  .mob-tbl-stu td:nth-child(2)::before { content: "सेक्शन"; }
+  .mob-tbl-stu td:nth-child(3)::before { content: "छात्र (Boys)"; }
+  .mob-tbl-stu td:nth-child(4)::before { content: "छात्रा (Girls)"; }
+  .mob-tbl-stu td:nth-child(5)::before { content: "BGT कुल"; }
+  .mob-tbl-stu td:nth-child(6)::before { content: "Roll Start"; }
+  .mob-tbl-stu td:nth-child(7)::before { content: "Roll End"; }
+  .mob-tbl-stu td:nth-child(8)::before { content: "NSO रोल नं."; }
+  .mob-tbl-stu td:nth-child(9)::before { content: "Active छात्र"; }
+  .mob-tbl-stu td:nth-child(10)::before { content: "अपलोड / हटाएँ"; }
+
+  /* Tab 4: Timetable Labels */
+  .mob-tbl-tt td:nth-child(1)::before { content: "क्र.सं."; }
+  .mob-tbl-tt td:nth-child(2)::before { content: "दिनांक"; }
+  .mob-tbl-tt td:nth-child(3)::before { content: "पारी"; }
+  .mob-tbl-tt td:nth-child(4)::before { content: "समय"; }
+  .mob-tbl-tt td:nth-child(5)::before { content: "कक्षा"; }
+  .mob-tbl-tt td:nth-child(6)::before { content: "विषय"; }
+  .mob-tbl-tt td:nth-child(7)::before { content: "हटाएँ"; }
+
+  /* Tab 5A: Room Capacity Labels */
+  .mob-tbl-cap td:nth-child(1)::before { content: "क्रम"; }
+  .mob-tbl-cap td:nth-child(2)::before { content: "कक्ष / हॉल"; }
+  .mob-tbl-cap td:nth-child(3)::before { content: "Wing / तल / बेंच"; }
+  .mob-tbl-cap td:nth-child(4)::before { content: "अधिकतम क्षमता"; }
+  .mob-tbl-cap td:nth-child(5)::before { content: "ग्रिड (R × C)"; }
+  .mob-tbl-cap td:nth-child(6)::before { content: "वीक्षक"; }
+  .mob-tbl-cap td:nth-child(7)::before { content: "Flex / A-B / हटाएँ"; }
+  .mob-tbl-cap td:nth-child(3) { flex-direction: column; align-items: stretch; }
+  .mob-tbl-cap td:nth-child(3)::before { margin-bottom: 4px; }
+
+  /* Tab 5B: Room Allocation Labels */
+  .mob-tbl-alloc td:nth-child(1)::before { content: "कक्ष / हॉल"; }
+  .mob-tbl-alloc td:nth-child(2)::before { content: "इस पारी में"; }
+  .mob-tbl-alloc td:nth-child(3)::before { content: "क्षमता"; }
+  .mob-tbl-alloc td:nth-child(4)::before { content: "मोड"; }
+  .mob-tbl-alloc td:nth-child(5)::before { content: "कक्षा आवंटन"; }
+  .mob-tbl-alloc td:nth-child(5) { flex-direction: column; align-items: stretch; text-align: left; }
+  .mob-tbl-alloc td:nth-child(5)::before { margin-bottom: 4px; }
+
+  /* Tab 7: Staff Master Labels */
+  .mob-tbl-staff td:nth-child(1)::before { content: "क्र.सं."; }
+  .mob-tbl-staff td:nth-child(2)::before { content: "वरिष्ठता क्रम"; }
+  .mob-tbl-staff td:nth-child(3)::before { content: "कार्मिक का नाम"; }
+  .mob-tbl-staff td:nth-child(4)::before { content: "पद (Post)"; }
+  .mob-tbl-staff td:nth-child(5)::before { content: "विषय"; }
+  .mob-tbl-staff td:nth-child(6)::before { content: "ड्यूटी श्रेणी"; }
+  .mob-tbl-staff td:nth-child(7)::before { content: "छूट पारी"; }
+  .mob-tbl-staff td:nth-child(8)::before { content: "आज अवकाश"; }
+  .mob-tbl-staff td:nth-child(9)::before { content: "हटाएँ"; }
+}

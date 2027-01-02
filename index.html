@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Exam Seating Pro — V10.2 Pearl Ivory Pro</title>
+  <title>Exam Seating Pro — V10.3 Pearl Ivory Pro</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -18,6 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
   <!-- 5-File Modular Core Scripts (Order Locked) -->
   <script src="seating.js" defer></script>
   <script src="parsers.js" defer></script>
@@ -28,7 +29,7 @@
   <!-- MOBILE TOP HEADER -->
   <header class="mobile-header no-print">
     <div style="min-width:0;flex:1;">
-      <h2 id="mobSchoolTitle">Exam Seating Pro v10.2</h2>
+      <h2 id="mobSchoolTitle">Exam Seating Pro v10.3</h2>
       <div class="mob-sub" data-i18n="mobSub">Pearl Ivory • 100% ऑफ़लाइन</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
@@ -44,7 +45,7 @@
       <div class="sb-brand-icon"><svg class="lucide lucide-lg" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
       <div style="min-width:0;">
         <div class="sb-brand-title" data-i18n="appTitle">Exam Seating Pro</div>
-        <span class="sb-brand-sub">Pearl Ivory • v10.2</span>
+        <span class="sb-brand-sub">Pearl Ivory • v10.3</span>
       </div>
       <button type="button" class="sb-collapse-btn" id="btnSbCollapse" title="साइडबार छिपाएँ / Collapse Sidebar"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
     </div>
@@ -138,24 +139,51 @@
         <span>▴</span>
       </button>
       <div class="sb-version-bar">
-        <span>V10.2 Pearl Ivory</span>
+        <span>V10.3 Pearl Ivory</span>
         <span data-i18n="privOffline">Offline Ready</span>
       </div>
       <input type="file" id="topJsonInput" accept=".json,application/json" style="display:none" />
     </div>
   </aside>
 
-  <!-- MOBILE BOTTOM APP NAVIGATION BAR -->
-  <nav class="bottom-nav no-print" aria-label="Mobile Navigation">
+  <!-- V10.3 iOS LIQUID GLASS FLOATING BOTTOM BAR (5 Primary Tabs + Frosted Glass "More" Popover) -->
+  <div class="glass-more-pop no-print" id="mobGlassMorePop" role="menu" aria-label="अन्य टैब्स">
+    <button type="button" class="glass-more-item tab-btn" data-tab="profile" data-goto="profile">
+      <span>🏫</span><span>विद्यालय प्रोफ़ाइल</span>
+    </button>
+    <button type="button" class="glass-more-item tab-btn" data-tab="timetable" data-goto="timetable">
+      <span>📅</span><span>परीक्षा समय-सारणी</span>
+    </button>
+    <button type="button" class="glass-more-item tab-btn" data-tab="duty" data-goto="duty">
+      <span>👮</span><span>कार्मिक एवं ड्यूटी</span>
+    </button>
+    <button type="button" class="glass-more-item tab-btn" data-tab="examday" data-goto="examday">
+      <span>⚡</span><span>परीक्षा दिवस (Live)</span>
+    </button>
+  </div>
+
+  <nav class="bottom-nav glass-bottom-nav no-print" aria-label="Mobile Liquid Glass Navigation">
     <div class="bottom-nav-inner">
-      <button class="bnav-btn tab-btn active" type="button" data-tab="instructions" data-goto="instructions"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span>होम</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="examday" data-goto="examday"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><span>Live</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="profile" data-goto="profile"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg></span><span>प्रोफ़ाइल</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="students" data-goto="students"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span>छात्र</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="timetable" data-goto="timetable"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>समय</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="rooms" data-goto="rooms"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span><span>कक्ष</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="print" data-goto="print"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg></span><span>प्रिंट</span></button>
-      <button class="bnav-btn tab-btn" type="button" data-tab="duty" data-goto="duty"><span class="ico"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span>ड्यूटी</span></button>
+      <button class="bnav-btn tab-btn active" type="button" data-tab="instructions" data-goto="instructions">
+        <span class="ico"><svg class="lucide" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+        <span>होम</span>
+      </button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="students" data-goto="students">
+        <span class="ico"><svg class="lucide" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+        <span>छात्र</span>
+      </button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="rooms" data-goto="rooms">
+        <span class="ico"><svg class="lucide" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+        <span>कक्ष</span>
+      </button>
+      <button class="bnav-btn tab-btn" type="button" data-tab="print" data-goto="print">
+        <span class="ico"><svg class="lucide" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg></span>
+        <span>प्रिंट</span>
+      </button>
+      <button class="bnav-btn" type="button" id="btnMobGlassMore" aria-expanded="false">
+        <span class="ico"><svg class="lucide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></span>
+        <span>अन्य</span>
+      </button>
     </div>
   </nav>
 
@@ -581,7 +609,7 @@
         </div>
 
         <div class="table-wrap">
-          <table class="stu-clean-table">
+          <table class="stu-clean-table mob-card-tbl mob-tbl-stu">
             <thead>
               <tr>
                 <th style="width:60px;">कक्षा</th>
@@ -730,7 +758,7 @@
         </div>
 
         <div class="table-wrap">
-          <table>
+          <table class="mob-card-tbl mob-tbl-tt">
             <thead>
               <tr>
                 <th style="width:40px;">#</th>
@@ -789,7 +817,7 @@
         </div>
 
         <div class="table-wrap">
-          <table class="cap-clean-table">
+          <table class="cap-clean-table mob-card-tbl mob-tbl-cap">
             <thead>
               <tr>
                 <th style="width:66px;text-align:center;">क्रम</th>
@@ -893,7 +921,7 @@
           <details id="rmAllocTableDetails" class="clean-details no-print" style="margin-top:10px;">
             <summary>🪑 कक्ष-वार इस पारी की स्थिति, Skip एवं मैन्युअल कक्षा आवंटन तालिका</summary>
             <div class="table-wrap" style="margin-top:8px;">
-              <table>
+              <table class="mob-card-tbl mob-tbl-alloc">
                 <thead>
                   <tr>
                     <th style="width:128px;">कक्ष / हॉल</th>
@@ -1090,6 +1118,7 @@
           <!-- DESKTOP PRIMARY ACTIONS (Hidden on Mobile — replaced by Thumb-Friendly Bottom Sticky Bar) -->
           <div class="ps-l2-actions">
             <button class="btn-outline btn-sm" type="button" id="btnExportWaPng">📲 WhatsApp PNG</button>
+            <button class="btn-outline btn-sm" type="button" id="btnExportDirectPdf">📥 PDF सेव</button>
             <button class="btn-print-hero" type="button" id="btnDoPrint">🖨️ प्रिंट / PDF (A4)</button>
           </div>
         </div>
@@ -1208,11 +1237,13 @@
         <div id="printOutputArea"></div>
       </div>
 
-      <!-- ALWAYS-VISIBLE MOBILE BOTTOM STICKY PRINT BAR (Thumb-Friendly, right above Bottom Nav) -->
+      <!-- V10.3 MATCHING LIQUID GLASS MOBILE PRINT CAPSULE (Direct A4 PDF + Smart Fit + WhatsApp PNG) -->
       <div class="ps-mobile-sticky-bar no-print" id="psMobileStickyBar">
-        <button type="button" class="btn-outline btn-sm" id="btnMobPsSettings">⚙️ सेटिंग्स</button>
-        <button type="button" class="btn-outline btn-sm" id="btnMobPsWaPng">📲 WhatsApp</button>
-        <button type="button" class="btn-print-hero" id="btnMobPsPrint">🖨️ प्रिंट / PDF</button>
+        <button type="button" class="btn-glass-ico" id="btnMobPsSettings" title="पेज सेटिंग्स">⚙️</button>
+        <button type="button" class="btn-glass-ico" id="btnMobPsFitToggle" title="Fit / 100% ज़ूम">🔍</button>
+        <button type="button" class="btn-outline btn-sm" id="btnMobPsWaPng" style="border-radius:999px;">📲 PNG</button>
+        <button type="button" class="btn-print-hero" id="btnMobPsDirectPdf" style="border-radius:999px;">📥 PDF सेव</button>
+        <button type="button" class="btn-outline btn-sm" id="btnMobPsPrint" style="border-radius:999px;" title="सीधा प्रिंट">🖨️</button>
       </div>
     </section>
 
@@ -1271,7 +1302,7 @@
         </div>
 
         <div class="table-wrap">
-          <table>
+          <table class="mob-card-tbl mob-tbl-staff">
             <thead>
               <tr>
                 <th style="width:36px;">#</th>
