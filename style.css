@@ -823,6 +823,186 @@ body.dark-mode .print-sheet .official-table th { background: #e2e8f0 !important;
   .toast { bottom: 70px; }
 }
 
+
+/* =========================================================================
+   V10.1 POLISH: CRISP DESKTOP FORMS, UNMIXED PRINT BARS & EXAM TIMER
+   ========================================================================= */
+/* Sharper, higher-contrast labels & tactile input boxes on Laptop/Desktop */
+label {
+  font-size: 12.2px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin-bottom: 5px;
+  letter-spacing: 0.01em;
+}
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  background: #FCFBF8;
+  border: 1.5px solid #BDB5A6;
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 1px 2px rgba(20, 28, 25, 0.04);
+}
+input[type="text"]:hover, input[type="number"]:hover, input[type="date"]:hover, select:hover, textarea:hover {
+  border-color: #8F8777;
+  background: #FFFFFF;
+}
+input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+  background: #FFFFFF;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3.5px var(--primary-ring);
+}
+input::placeholder, textarea::placeholder {
+  color: #87948E;
+  font-weight: 400;
+}
+body.dark-mode input[type="text"],
+body.dark-mode input[type="number"],
+body.dark-mode input[type="date"],
+body.dark-mode select,
+body.dark-mode textarea {
+  background: #171C19;
+  border-color: #3E4C45;
+  color: #F2F1EC;
+}
+body.dark-mode input:focus, body.dark-mode select:focus, body.dark-mode textarea:focus {
+  background: #1D2420;
+  border-color: var(--primary);
+}
+
+/* Profile & Form Section Sub-Boxes on Desktop */
+.form-section-box {
+  background: var(--soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.form-section-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--navy);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+body.dark-mode .form-section-title { color: #34D399; }
+
+/* Unmixed Print Studio: Dedicated Direct Print Action Bars (Top & Bottom of A4 Sheet) */
+.ps-direct-print-bar {
+  background: linear-gradient(135deg, #ECFDF5 0%, #F7F6F1 100%);
+  border: 1.5px solid var(--primary-border);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-xs);
+}
+body.dark-mode .ps-direct-print-bar {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, #1D221F 100%);
+}
+.ps-direct-print-bar.bottom-bar {
+  border-left: 4px solid var(--navy);
+  margin-top: 4px;
+}
+.ps-dp-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ps-dp-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.ps-dp-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.ps-dp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.btn-print-hero {
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 9px 18px;
+  min-height: 40px;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+.btn-print-hero:hover {
+  background: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+/* Floating Quick-Print Pill when scrolling long A4 sheets */
+.ps-floating-pill {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 320;
+  background: var(--navy);
+  color: #FFFFFF;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+}
+.ps-floating-pill.show { display: flex; }
+.ps-floating-pill button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .ps-floating-pill { bottom: 72px; right: 12px; }
+}
+
+/* Exam Day Live Bell & Countdown Timer */
+.ed-timer-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--amber);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-xs);
+}
+.ed-timer-clock {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.ed-timer-clock.warn { color: var(--amber); }
+.ed-timer-clock.done { color: var(--red); }
+
+@media print {
+  .ps-direct-print-bar, .ps-floating-pill, .ed-timer-card { display: none !important; }
+}
+
 /* =========================================================================
    A4 PRINT SHEET STYLES (WITH CENTERED SUPERINTENDENT, INLINE SVG LOGO &
    SUBTLE PROFESSIONAL DEVELOPER CREDIT IN BACKGROUND)
@@ -1063,4 +1243,441 @@ body.dark-mode .print-sheet .official-table th { background: #e2e8f0 !important;
   .compact-rooms-grid.g-3x2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .sticker-a4-page { border: none !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
   .desk-sticker, .st-cls-strip, .compact-room-hdr, .compact-mini-tbl td.c-conf { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+
+/* =========================================================================
+   V10.2 UPGRADES: SMART VISUAL DASHBOARD, ADAPTIVE PRINT BAR & PRO A4 PRINT
+   ========================================================================= */
+
+/* Smart Next-Action Autopilot Pill in Hero Banner */
+.btn-hero-autopilot {
+  background: #FFFFFF;
+  color: #132A23;
+  border: 1.5px solid #A7F3D0;
+  font-size: 12.6px;
+  font-weight: 800;
+  padding: 6px 13px;
+  min-height: 34px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+}
+.btn-hero-autopilot:hover { background: #ECFDF5; color: #047857; }
+.btn-hero-autopilot.warn { background: #FFFBEB; color: #B45309; border-color: #FCD34D; }
+
+/* Visual Analytics Row (Pure Offline SVG Donut + Class Bar Diagram) */
+.v102-visual-wrap { margin-bottom: 14px; }
+.v102-mob-chart-tabs { display: none; margin-bottom: 8px; }
+.v102-visual-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.92fr) minmax(0, 1.38fr);
+  gap: 13px;
+}
+.v102-chart-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 17px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.v102-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.v102-chart-sub { font-size: 11.2px; font-weight: 600; color: var(--muted); }
+.v102-donut-host {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.v102-donut-legend {
+  flex: 1;
+  min-width: 135px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.2px;
+}
+.v102-leg-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.v102-leg-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 6px; flex-shrink: 0; }
+
+.v102-bar-host {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  min-height: 118px;
+  padding: 6px 2px 2px;
+}
+.v102-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+.v102-bar-col:hover, .v102-bar-col.active { background: var(--primary-soft); }
+.v102-bar-val { font-size: 11px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.v102-bar-track {
+  width: 24px;
+  height: 76px;
+  background: var(--soft-2);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.v102-bar-nso { background: #F59E0B; width: 100%; }
+.v102-bar-act { background: linear-gradient(180deg, #10B981, #059669); width: 100%; border-radius: 4px 4px 0 0; }
+.v102-bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+.v102-bar-tip {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+/* 1-Line Visual Health X-Ray Strip (Traffic-Light Date Pills) */
+.v102-xray-strip-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-xs);
+}
+.v102-xray-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.4px;
+  margin-bottom: 8px;
+}
+.v102-xray-legend { font-size: 11.2px; color: var(--muted); font-weight: 600; }
+.v102-xray-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+  -webkit-overflow-scrolling: touch;
+}
+.v102-hpill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid var(--line-strong);
+  background: var(--soft);
+  color: var(--ink);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.v102-hpill:hover { transform: translateY(-1px); border-color: var(--primary); }
+.v102-hpill.ok { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-dark); }
+.v102-hpill.warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.v102-hpill.err { background: var(--red-soft); border-color: rgba(220,38,38,0.35); color: var(--red); }
+body.dark-mode .v102-hpill.ok { color: #34D399; }
+
+/* Smart Auto-Collapse 3-Step Setup Card */
+.v102-setup-details { padding: 14px 18px; }
+.v102-setup-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.v102-setup-summary::-webkit-details-marker { display: none; }
+.v102-setup-toggle-txt { font-size: 12px; font-weight: 700; color: var(--primary); }
+
+/* =========================================================================
+   ADAPTIVE SINGLE-BAR PRINT STUDIO (Laptop Top-Sticky + Mobile Bottom Sticky)
+   ========================================================================= */
+.ps-adaptive-bar {
+  position: sticky;
+  top: calc(var(--topbar-h) + 4px);
+  z-index: 80;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  padding: 10px 13px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ps-bar-line1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.ps-fmt-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  flex: 1;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.ps-tab-pill {
+  flex: 0 0 auto;
+  background: var(--soft);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 11px;
+  min-height: 34px;
+  font-size: 12.2px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ps-tab-pill:hover { border-color: var(--primary); color: var(--primary-dark); }
+.ps-tab-pill.active { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
+.ps-other-wrap { flex: 0 0 215px; }
+.ps-other-wrap select { min-height: 34px !important; font-size: 12.2px !important; font-weight: 700; padding: 4px 8px !important; }
+
+.ps-bar-line2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ps-l2-left { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.ps-ctl-sel { width: auto !important; min-width: 122px; min-height: 35px !important; font-size: 12.5px !important; font-weight: 700; padding: 4px 8px !important; }
+.ps-l2-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Page Settings Popover */
+.ps-settings-wrap { position: relative; }
+.ps-settings-pop {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  width: 340px;
+  max-width: 92vw;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-md);
+  z-index: 260;
+  display: none;
+}
+.ps-settings-pop.open { display: block; }
+.ps-pop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.ps-pop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ps-pop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* 1-Line Slim Status Strip + Direct Edit Seating Button */
+.ps-slim-status {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.2px;
+}
+.ps-slim-summary { flex: 1; min-width: 200px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--ink-2); }
+.ps-edit-seating-btn { flex-shrink: 0; font-weight: 700; }
+
+/* Always-Visible Mobile Bottom Sticky Print Bar */
+.ps-mobile-sticky-bar { display: none; }
+
+/* WhatsApp HD PNG Visual Preview Frame */
+.wa-png-preview-frame {
+  background: var(--desk);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 10px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.wa-png-preview-frame img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  display: block;
+  margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+  .v102-mob-chart-tabs { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 9px; overflow: hidden; }
+  .v102-visual-grid { grid-template-columns: 1fr; }
+  .v102-chart-card { display: none; }
+  .v102-chart-card.active-mob { display: flex; }
+
+  /* Mobile Print Studio: non-sticky top bar (so full A4 shows while scrolling) + sticky bottom thumb bar */
+  .ps-adaptive-bar { position: static; padding: 9px 10px; }
+  .ps-bar-line1 { flex-direction: column; align-items: stretch; gap: 6px; }
+  .ps-other-wrap { flex: 1; width: 100%; }
+  .ps-l2-actions { display: none !important; }
+  .ps-settings-pop { position: fixed; left: 10px; right: 10px; top: auto; bottom: 118px; width: auto; max-width: none; max-height: 68vh; overflow-y: auto; }
+
+  /* Mobile Always-Visible Bottom Print Bar right above the 58px Bottom Nav */
+  #tab-print.active { padding-bottom: 66px; }
+  .ps-mobile-sticky-bar {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 7px;
+    align-items: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 58px;
+    z-index: 108;
+    background: var(--surface);
+    border-top: 1.5px solid var(--primary-border);
+    padding: 8px 10px;
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.12);
+  }
+  .ps-mobile-sticky-bar .btn-print-hero { min-height: 38px; padding: 7px 12px; font-size: 13px; }
+  /* Smart Mobile A4 Preview Scaling */
+  .print-preview-stage { padding: 6px; }
+  .print-sheet, .compact-all-page, .award-a4-page { min-width: 0; }
+}
+
+/* =========================================================================
+   V10.2 OFFICIAL BOARD-EXAM A4 PRINT ENHANCEMENTS (4 LOCKED UPGRADES)
+   1. Double-Line Official Frame
+   2. Board-Style Letterhead + High-Contrast Room Badge
+   3. Front Blackboard Indicator Strip + Tabular Bold Numbers
+   4. Clean 3-Column Signature & Seal Block
+   ========================================================================= */
+.print-sheet {
+  border: 2.2px solid #000000 !important;
+  outline: 1px solid #000000;
+  outline-offset: -5px;
+  padding: 15px 16px;
+}
+.sheet-head-with-logo,
+.sheet-title-center {
+  border-bottom: 3px double #000000;
+  padding-bottom: 7px;
+  margin-bottom: 9px;
+}
+.sheet-head-with-logo .sheet-title-center {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+.sheet-title-center .s-room,
+.combined-room-header .cr-badge {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+  letter-spacing: 0.03em;
+  border-radius: 5px;
+}
+.print-front-bar {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #f1f5f9;
+  color: #000000;
+  border: 1px solid #000000;
+  border-bottom: none;
+  padding: 2.5px 6px;
+  margin-top: 6px;
+}
+.combined-room-sheet .print-front-bar {
+  font-size: 8.8px;
+  padding: 1.5px 4px;
+  margin-top: 3px;
+}
+.seat-table {
+  margin-top: 0 !important;
+  font-variant-numeric: tabular-nums;
+}
+.seat-table td.alt-col {
+  background: #f4f6f8;
+}
+.stamp-footer {
+  margin-top: 22px;
+  padding-top: 4px;
+}
+.stamp-footer > div {
+  padding-top: 24px;
+  position: relative;
+}
+.stamp-footer > div::before {
+  content: "";
+  display: block;
+  width: 78%;
+  border-top: 1px solid #000000;
+  margin-bottom: 4px;
+}
+.stamp-footer .stamp-mid::before { margin-left: auto; margin-right: auto; }
+.stamp-footer .stamp-right::before { margin-left: auto; }
+.combined-room-sheet .stamp-footer > div { padding-top: 14px; }
+
+@media print {
+  .ps-adaptive-bar, .ps-slim-status, .ps-mobile-sticky-bar, .v102-visual-wrap, .v102-xray-strip-card { display: none !important; }
+  .print-sheet {
+    border: 2px solid #000000 !important;
+    outline: 1px solid #000000 !important;
+    outline-offset: -4.5px !important;
+    padding: 11px 12px !important;
+  }
+  .sheet-title-center .s-room,
+  .combined-room-header .cr-badge,
+  .print-front-bar {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

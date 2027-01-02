@@ -93,6 +93,7 @@
     if ($("v10ReadyNote")) $("v10ReadyNote").textContent = readySteps + "/4 मुख्य चरण तैयार (प्रोफ़ाइल, छात्र, कक्ष, समय-सारणी)";
 
     renderQuickStartHub(totActive, totNso, cap);
+    renderV102DashboardVisuals();
 
     // v6.0 Fill 1-Second Roll Finder dates
     var rdSel = $("dashRollDate");
@@ -2176,6 +2177,7 @@
           "<div class='s-meta'>परीक्षार्थी बैठक व्यवस्था — " + esc(alloc.shiftName) + (formatClassWiseTiming(alloc, rd) ? (" (" + esc(formatClassWiseTiming(alloc, rd)) + ")") : "") + "</div>" +
           "<div class='s-room'>" + esc(rd.room.name) + (rd.room.wing ? (" • " + esc(rd.room.wing)) : "") + "</div>"
         ) +
+        "<div class='print-front-bar'>▲ ब्लैकबोर्ड / वीक्षक की ओर (FRONT) ▲</div>" +
         "<table class='seat-table'>" +
           "<thead><tr>" + rd.colLabels.map(function (lb, ci) { return "<th>Line " + (ci + 1) + (tagMode !== "NO" ? (" (" + esc(lb) + ")") : "") + "</th>"; }).join("") + "</tr></thead>" +
           "<tbody>" + gridRows + "</tbody>" +
@@ -2225,6 +2227,7 @@
           "<span>" + esc(al.shiftName) + (rmTimeTxt ? (" • " + esc(rmTimeTxt)) : "") + "</span>" +
           "<span>कुल छात्र: " + rd.count + " / " + rd.maxSeats + (rd.singleClassWarn ? " • ⚠️ एकल कक्षा" : "") + "</span>" +
         "</div>" +
+        "<div class='print-front-bar'>▲ ब्लैकबोर्ड / वीक्षक की ओर (FRONT) ▲</div>" +
         "<table class='seat-table" + denseCls + "'>" +
           "<thead><tr>" + rd.colLabels.map(function (lb, ci) { return "<th>Line " + (ci + 1) + (tagMode !== "NO" ? (" (" + esc(lb) + ")") : "") + "</th>"; }).join("") + "</tr></thead>" +
           "<tbody>" + gridRows + "</tbody>" +
@@ -3203,7 +3206,7 @@
     if ($("prLogoMode")) App.state.ui.prLogoMode = $("prLogoMode").value;
     if ($("prOutPassMode")) App.state.ui.prOutPassMode = $("prOutPassMode").value;
     if ($("prAttachOutPass")) App.state.ui.prAttachOutPass = $("prAttachOutPass").checked ? "YES" : "NO";
-    var prPillsAll = document.querySelectorAll(".pr-main-pill[data-v66-fmt], .v66-pr-pill[data-v66-fmt]");
+    var prPillsAll = document.querySelectorAll(".ps-tab-pill[data-v66-fmt], .pr-main-pill[data-v66-fmt], .v66-pr-pill[data-v66-fmt]");
     for (var pi = 0; pi < prPillsAll.length; pi++) {
       prPillsAll[pi].classList.toggle("active", prPillsAll[pi].getAttribute("data-v66-fmt") === fmt);
     }
@@ -3444,15 +3447,21 @@
 
   function shareOnWhatsapp() {
     var link = (window.location && /^https?:/i.test(window.location.href)) ? window.location.href : "";
-    var txt = "📚 *राजस्थान राजकीय विद्यालय परीक्षा बैठक व्यवस्था, अंक सूची एवं वीक्षण ड्यूटी सिस्टम (निःशुल्क — v6.0)*\n" +
-      "✅ शाला दर्पण BGT.pdf, Roll List व Format 7A का सीधा सपोर्ट\n" +
-      "✅ लाइव कक्ष प्रीव्यू (0 टकराव जाँच), पारी-वार Auto/Manual Room Skip व 1 A4 पर दोनों पारियों का कक्ष चार्ट\n" +
-      "✅ मार्केट साइज/A4 अंक सूची, SR नं. सहित कक्ष उपस्थिति पत्रक, ब्लैंक आउट-पास रजिस्टर व 1–9 कैडर वीक्षण ड्यूटी आदेश\n" +
-      "✅ 100% सुरक्षित व ऑफलाइन\n" +
-      (link ? ("\n🔗 वेब ऐप लिंक: " + link) : "") +
-      "\n📝 सुझाव एवं मार्गदर्शन फ़ॉर्म: https://forms.gle/e7DYhqVxmD4nfCt1A" +
-      "\n✉️ ईमेल: chemistrynotesraj@gmail.com\n" +
-      "\n— धीरज कुमार यादव (व्याख्याता रसायन विज्ञान, महात्मा गांधी राजकीय विद्यालय देवल खास, ब्लॉक पाल देवल, ज़िला डूंगरपुर)";
+    var txt = "📚 *Exam Seating Pro (V10.2) — निःशुल्क Automated परीक्षा प्रणाली (राजस्थान राजकीय विद्यालय)*\n" +
+      "_अब सीटिंग प्लान, उपस्थिति पत्रक और वीक्षण ड्यूटी मैन्युअल नहीं — 100% Automation से 2 मिनट में!_\n\n" +
+      "⚡ *3 सरल चरण (कैसे काम करता है):*\n" +
+      "1️⃣ *Upload:* शाला दर्पण की फ़ाइलें डालें (कक्षा 1–5 और NSO छात्र अपने-आप अलग हो जाएँगे)।\n" +
+      "2️⃣ *Auto-Engine:* सॉफ्टवेयर खुद न्यूनतम कक्ष, 0-टकराव सीटिंग और 1–9 कैडर वीक्षण ड्यूटी तैयार कर देगा।\n" +
+      "3️⃣ *1-Click Print & Share:* 14 प्रकार के A4 प्रपत्र (दोनों पारी कक्ष चार्ट, मास्टर सारणी, Award List, Attendance, ड्यूटी आदेश) और HD WhatsApp PNG तुरंत तैयार।\n\n" +
+      "📂 *केवल ये फ़ाइलें चाहिए (Shala Darpan से):*\n" +
+      "• कक्षा 6–12 Roll Number List (.xls / .xlsx / .csv)\n" +
+      "• BGT Report (.pdf / .csv)\n" +
+      "• Teacher Data .xls (Reports Tab से)\n" +
+      "• Form 7A (केवल Vocational विद्यालयों हेतु — वैकल्पिक)\n\n" +
+      "🔒 *100% Offline & Safe* (विद्यालय का डेटा केवल आपके फ़ोन/लैपटॉप में सुरक्षित रहता है)।\n" +
+      (link ? ("🔗 *वेब ऐप लिंक:* " + link + "\n") : "") +
+      "📝 *सुझाव फ़ॉर्म:* https://forms.gle/e7DYhqVxmD4nfCt1A\n" +
+      "— _धीरज कुमार यादव (व्याख्याता रसायन विज्ञान, म.गाँ.रा.वि. देवल खास, डूंगरपुर)_";
     window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
   }
 
@@ -5105,27 +5114,8 @@
       }
     });
 
-    // 5. 1-Click WhatsApp HD PNG Export (html2canvas)
-    on("btnExportWaPng", "click", function () {
-      var target = $("printOutputArea") && ($("printOutputArea").querySelector(".print-sheet, .compact-all-page, .award-a4-page, .sticker-a4-page") || $("printOutputArea"));
-      if (!target) { App.showToast("प्रिंट प्रीव्यू उपलब्ध नहीं है।"); return; }
-      if (!window.html2canvas) {
-        App.showToast("⚠️ HD PNG के लिए हल्का इंटरनेट चाहिए (ऑफ़लाइन में Print / Save PDF उपयोग करें)।");
-        return;
-      }
-      App.showToast("📲 HD PNG इमेज तैयार हो रही है...");
-      window.html2canvas(target, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
-        var a = document.createElement("a");
-        a.href = canvas.toDataURL("image/png");
-        a.download = "Exam_Seating_HD_" + (App.state.ui.prDate || "Sheet") + ".png";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        App.showToast("✅ WhatsApp HD PNG इमेज डाउनलोड हो गई!");
-      }).catch(function () {
-        App.showToast("⚠️ PNG बनाने में त्रुटि आई — कृपया Print / Save PDF उपयोग करें।");
-      });
-    });
+    // 5. 1-Click WhatsApp HD PNG Export (Opens V10.2 Visual Preview + Direct Share Modal)
+    on("btnExportWaPng", "click", openWaPngPreviewModal);
 
     // 6. Exam Day Live Control Events
     on("edDateSel", "change", renderExamDayTab);
@@ -5156,10 +5146,409 @@
     });
   }
 
+
+  // =========================================================================
+  // [V10.1 INNOVATIONS: TOP/BOTTOM/FLOATING PRINT, EXAM TIMER & SHORTCUTS]
+  // =========================================================================
+  var edTimerInterval = null;
+  var edTimerRemSec = 195 * 60;
+  var edTimerWarned = false;
+
+  function formatTimerClock(sec) {
+    var s = Math.max(0, sec);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  }
+
+  function updateEdTimerUI() {
+    var disp = $("edTimerDisplay"), st = $("edTimerStatus");
+    if (disp) {
+      disp.textContent = formatTimerClock(edTimerRemSec);
+      disp.classList.toggle("warn", edTimerRemSec > 0 && edTimerRemSec <= 900);
+      disp.classList.toggle("done", edTimerRemSec <= 0);
+    }
+    if (st) {
+      if (edTimerRemSec <= 0) st.textContent = "🔔 समय समाप्त! उत्तर-पुस्तिकाएँ एकत्रित करें।";
+      else if (edTimerRemSec <= 900) st.textContent = "⚠️ अंतिम 15 मिनट शेष — चेतावनी घंटी बजाएँ!";
+      else st.textContent = edTimerInterval ? "🟢 परीक्षा सत्र चल रहा है..." : "तैयार — 15 मिनट शेष रहने पर स्वतः चेतावनी सूचना";
+    }
+  }
+
+  function bindV101Features() {
+    // 1. Top, Bottom & Floating Print / WA PNG Buttons
+    ["btnTopDirectPrint", "btnBottomDirectPrint", "btnFloatPrint"].forEach(function (id) {
+      on(id, "click", function () { safePrintDocument(false); });
+    });
+    ["btnTopDirectWaPng", "btnBottomDirectWaPng", "btnFloatWaPng"].forEach(function (id) {
+      on(id, "click", function () { if ($("btnExportWaPng")) $("btnExportWaPng").click(); });
+    });
+    ["btnScrollTopPrint", "btnFloatTop"].forEach(function (id) {
+      on(id, "click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+    });
+
+    // 2. Floating Quick-Print Pill on Scroll inside Print Studio
+    window.addEventListener("scroll", function () {
+      var pill = $("psFloatingPill");
+      if (!pill) return;
+      var inPrint = (App.state && App.state.ui && App.state.ui.activeTab === "print");
+      pill.classList.toggle("show", inPrint && window.scrollY > 360);
+    });
+
+    // 3. Live Exam Bell & Countdown Timer
+    on("edTimerPreset", "change", function () {
+      clearInterval(edTimerInterval); edTimerInterval = null;
+      edTimerRemSec = (parseInt(this.value, 10) || 195) * 60;
+      edTimerWarned = false;
+      if ($("btnEdTimerStart")) $("btnEdTimerStart").textContent = "▶ शुरू करें";
+      updateEdTimerUI();
+    });
+    on("btnEdTimerStart", "click", function () {
+      if (edTimerInterval) {
+        clearInterval(edTimerInterval); edTimerInterval = null;
+        this.textContent = "▶ जारी रखें";
+        updateEdTimerUI();
+        return;
+      }
+      this.textContent = "⏸ रोकें";
+      edTimerInterval = setInterval(function () {
+        if (edTimerRemSec > 0) {
+          edTimerRemSec--;
+          if (edTimerRemSec === 900 && !edTimerWarned) {
+            edTimerWarned = true;
+            App.showToast("🔔 अंतिम 15 मिनट शेष! चेतावनी घंटी बजाएँ।");
+          }
+          if (edTimerRemSec === 0) {
+            clearInterval(edTimerInterval); edTimerInterval = null;
+            if ($("btnEdTimerStart")) $("btnEdTimerStart").textContent = "▶ शुरू करें";
+            App.showToast("🔔 परीक्षा समय समाप्त!");
+          }
+          updateEdTimerUI();
+        }
+      }, 1000);
+      updateEdTimerUI();
+    });
+    on("btnEdTimerReset", "click", function () {
+      clearInterval(edTimerInterval); edTimerInterval = null;
+      var mins = ($("edTimerPreset") ? parseInt($("edTimerPreset").value, 10) : 195) || 195;
+      edTimerRemSec = mins * 60; edTimerWarned = false;
+      if ($("btnEdTimerStart")) $("btnEdTimerStart").textContent = "▶ शुरू करें";
+      updateEdTimerUI();
+    });
+
+    // 4. Laptop Keyboard Shortcuts (Ctrl+S Save, / Roll Search)
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "s") {
+        e.preventDefault();
+        App.saveState(true);
+      } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement && document.activeElement.tagName) || "")) {
+        e.preventDefault();
+        if ($("dashRollSearch")) $("dashRollSearch").focus();
+      }
+    });
+  }
+
+
+  // =========================================================================
+  // [V10.2: ZERO-CLUTTER VISUAL DASHBOARD, ADAPTIVE PRINT BAR & WA PNG MODAL]
+  // =========================================================================
+  var waPngLastDataUrl = "";
+  var waPngLastBlob = null;
+  var waPngLastFilename = "Exam_Seating_HD.png";
+  var v102UserToggledSetup = false;
+
+  function renderV102DashboardVisuals() {
+    var built = App.buildActiveStudentPools();
+    var p = App.state.profile || {};
+    var totActive = 0, totNso = 0;
+    Object.keys(built.statsByCls).forEach(function (k) {
+      totActive += built.statsByCls[k].active;
+      totNso += built.statsByCls[k].nsoCount;
+    });
+
+    var xRows = App.getAllDatesHealthSummary ? App.getAllDatesHealthSummary() : [];
+    var peakRooms = 0, firstConflictRow = null, firstOverflowRow = null;
+    xRows.forEach(function (xr) {
+      if (xr.rooms > peakRooms) peakRooms = xr.rooms;
+      if (xr.remaining > 0 && !firstOverflowRow) firstOverflowRow = xr;
+      if (xr.conflicts > 0 && !firstConflictRow) firstConflictRow = xr;
+    });
+
+    // 1. Enhance Staff KPI Card with Live Staff vs Rooms Balance Meter
+    var invigCount = (App.state.staff || []).filter(function (s) { return !s.onLeave && s.tier === "INVIGILATOR"; }).length;
+    var kpiCards = document.querySelectorAll("#dashOverviewStats .stat-card");
+    if (kpiCards && kpiCards[2]) {
+      var spare = invigCount - peakRooms;
+      var pctStaff = peakRooms > 0 ? Math.min(100, Math.round((invigCount / peakRooms) * 100)) : 100;
+      var meterHtml = peakRooms > 0
+        ? ("<div class='kpi-mini-bar'><div class='kpi-mini-fill " + (spare < 0 ? "amber" : "") + "' style='width:" + pctStaff + "%'></div></div>" +
+           "<div style='font-size:11px;font-weight:700;margin-top:3px;color:" + (spare < 0 ? "var(--amber)" : "var(--primary)") + ";'>" +
+           (spare >= 0 ? ("✅ " + peakRooms + " कक्ष / " + invigCount + " वीक्षक (" + spare + " रिलीवर)") : ("⚠️ " + Math.abs(spare) + " वीक्षक कम — 1-1 मोड चुनें")) +
+           "</div>")
+        : "";
+      var existingM = kpiCards[2].querySelector(".v102-staff-gauge");
+      if (existingM) existingM.remove();
+      if (meterHtml) {
+        var divM = document.createElement("div");
+        divM.className = "v102-staff-gauge";
+        divM.innerHTML = meterHtml;
+        kpiCards[2].appendChild(divM);
+      }
+    }
+
+    // 2. Smart Next-Action Autopilot Pill in Hero Banner
+    var nextBtn = $("btnDashSmartNext");
+    if (nextBtn) {
+      nextBtn.classList.remove("warn");
+      if (totActive === 0) {
+        nextBtn.textContent = "📤 अगला कदम: छात्र रोल लिस्ट अपलोड करें →";
+        nextBtn.classList.add("warn");
+        nextBtn.setAttribute("data-smart-target", "students");
+      } else if (!xRows.length) {
+        nextBtn.textContent = "📅 अगला कदम: परीक्षा समय-सारणी भरें →";
+        nextBtn.classList.add("warn");
+        nextBtn.setAttribute("data-smart-target", "timetable");
+      } else if (firstOverflowRow) {
+        nextBtn.textContent = "⚠️ " + firstOverflowRow.shortDate + " में सीट कम (" + firstOverflowRow.remaining + ") → ठीक करें";
+        nextBtn.classList.add("warn");
+        nextBtn.setAttribute("data-smart-target", "rooms:" + firstOverflowRow.date + "|" + firstOverflowRow.shift);
+      } else if (firstConflictRow) {
+        nextBtn.textContent = "⚠️ " + firstConflictRow.shortDate + " में " + firstConflictRow.conflicts + " टकराव → सुधारें";
+        nextBtn.classList.add("warn");
+        nextBtn.setAttribute("data-smart-target", "rooms:" + firstConflictRow.date + "|" + firstConflictRow.shift);
+      } else {
+        nextBtn.textContent = "✅ परीक्षा 100% तैयार → प्रिंट स्टूडियो खोलें";
+        nextBtn.setAttribute("data-smart-target", "print");
+      }
+    }
+
+    // 3. Smart Auto-Collapse 3-Step Setup Card once core data is loaded
+    var setupDet = $("dashSetupDetails"), setupBadge = $("dashSetupSummaryBadge");
+    var isSetupComplete = Boolean((p.schoolHi || p.schoolEn) && totActive > 0 && App.state.rooms.length > 0);
+    if (setupBadge) {
+      setupBadge.textContent = isSetupComplete ? "✅ सेटअप पूर्ण" : "क्रमवार सेटअप";
+    }
+    if (setupDet && !v102UserToggledSetup) {
+      setupDet.open = !isSetupComplete;
+    }
+
+    // 4. Pure Offline SVG Room Capacity Donut Ring
+    var donutHost = $("dashRoomDonutHost"), roomSub = $("dashRoomChartSub");
+    if (donutHost) {
+      var dVal = App.state.ui.prDate || App.getUniqueExamDates()[0] || "";
+      var shVal = App.state.ui.rmCheckShift || "प्रथम पारी";
+      var al = dVal ? App.allocateShiftSeating(dVal, shVal, App.state.ui.defaultPattern || "VERTICAL_CONT") : null;
+      var totalCap = (al && al.activeCap) || App.state.rooms.reduce(function (a, r) { return a + (parseInt(r.maxSeats, 10) || 35); }, 0) || 1;
+      var seated = al ? al.totalSeated : 0;
+      var flexUsed = al ? (al.totalFlexSeatsUsed || 0) : 0;
+      var buffer = Math.max(0, totalCap - seated);
+      var pct = Math.min(100, Math.round((seated / Math.max(1, totalCap)) * 100));
+      var r = 42, circ = 2 * Math.PI * r;
+      var usedDash = (pct / 100) * circ;
+      var flexDash = Math.min(circ - usedDash, (flexUsed / Math.max(1, totalCap)) * circ);
+
+      if (roomSub) roomSub.textContent = dVal ? (App.formatShortDate(dVal) + " • " + (shVal === "प्रथम पारी" ? "प्रथम" : "द्वितीय")) : "कुल क्षमता";
+      donutHost.innerHTML =
+        "<svg width='112' height='112' viewBox='0 0 112 112' aria-label='Room Capacity Donut'>" +
+          "<circle cx='56' cy='56' r='" + r + "' fill='none' stroke='var(--soft-2)' stroke-width='12'/>" +
+          "<circle cx='56' cy='56' r='" + r + "' fill='none' stroke='#059669' stroke-width='12' stroke-dasharray='" + usedDash.toFixed(1) + " " + circ.toFixed(1) + "' stroke-linecap='round' transform='rotate(-90 56 56)'/>" +
+          (flexDash > 0 ? ("<circle cx='56' cy='56' r='" + r + "' fill='none' stroke='#D97706' stroke-width='12' stroke-dasharray='" + flexDash.toFixed(1) + " " + circ.toFixed(1) + "' stroke-dashoffset='-" + usedDash.toFixed(1) + "' transform='rotate(-90 56 56)'/>") : "") +
+          "<text x='56' y='54' text-anchor='middle' font-size='20' font-weight='800' fill='var(--ink)'>" + pct + "%</text>" +
+          "<text x='56' y='70' text-anchor='middle' font-size='10' font-weight='700' fill='var(--muted)'>उपयोग</text>" +
+        "</svg>" +
+        "<div class='v102-donut-legend'>" +
+          "<div class='v102-leg-row'><span><i class='v102-leg-dot' style='background:#059669;'></i>आवंटित सीटें</span><strong>" + seated + "</strong></div>" +
+          "<div class='v102-leg-row'><span><i class='v102-leg-dot' style='background:var(--line-strong);'></i>खाली बफ़र</span><strong>" + buffer + "</strong></div>" +
+          "<div class='v102-leg-row'><span><i class='v102-leg-dot' style='background:#D97706;'></i>Auto-Flex</span><strong>+" + flexUsed + "</strong></div>" +
+          "<div style='font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:4px;'>प्रयुक्त कक्ष: <strong>" + (al ? al.usedRoomsCount : 0) + " / " + App.state.rooms.length + "</strong></div>" +
+        "</div>";
+    }
+
+    // 5. Pure Offline Class 6-12 Strength Bar Diagram
+    var barHost = $("dashClassBarHost"), barTip = $("dashClassBarTip");
+    if (barHost) {
+      var clsList = ["6", "7", "8", "9", "10", "11", "12"];
+      var maxVal = 10;
+      clsList.forEach(function (cn) {
+        var st = built.statsByCls[cn] || { active: 0, nsoCount: 0 };
+        if ((st.active + st.nsoCount) > maxVal) maxVal = st.active + st.nsoCount;
+      });
+      barHost.innerHTML = clsList.map(function (cn) {
+        var st = built.statsByCls[cn] || { active: 0, nsoCount: 0, boys: 0, girls: 0 };
+        var actH = Math.round((st.active / maxVal) * 72);
+        var nsoH = Math.round((st.nsoCount / maxVal) * 72);
+        return "<div class='v102-bar-col' data-bar-cls='" + cn + "' data-bar-act='" + st.active + "' data-bar-nso='" + st.nsoCount + "' data-bar-b='" + (st.boys || 0) + "' data-bar-g='" + (st.girls || 0) + "'>" +
+          "<div class='v102-bar-val'>" + st.active + "</div>" +
+          "<div class='v102-bar-track'>" +
+            (nsoH > 0 ? ("<div class='v102-bar-nso' style='height:" + Math.max(3, nsoH) + "px;'></div>") : "") +
+            "<div class='v102-bar-act' style='height:" + Math.max(st.active > 0 ? 4 : 0, actH) + "px;'></div>" +
+          "</div>" +
+          "<div class='v102-bar-lbl'>Cl-" + cn + "</div>" +
+        "</div>";
+      }).join("");
+      if (barTip) barTip.textContent = "कुल Active: " + totActive + " • NSO अलग: " + totNso + " (विवरण हेतु किसी कक्षा पर टैप करें)";
+    }
+
+    // 6. 1-Line Traffic-Light Health X-Ray Strip
+    var strip = $("dashHealthPillStrip");
+    if (strip) {
+      if (!xRows.length) {
+        strip.innerHTML = "<span class='hint'>टाइम-टेबल जोड़ते ही यहाँ सभी तिथियों की स्थिति दिखेगी।</span>";
+      } else {
+        strip.innerHTML = xRows.map(function (xr) {
+          var cls = xr.remaining > 0 ? "err" : ((xr.conflicts > 0 || xr.flexCount > 0) ? "warn" : "ok");
+          var icon = xr.remaining > 0 ? "🔴" : ((xr.conflicts > 0 || xr.flexCount > 0) ? "🟡" : "🟢");
+          var shShort = xr.shift === "प्रथम पारी" ? "I" : "II";
+          var note = xr.remaining > 0 ? ("शेष " + xr.remaining) : (xr.conflicts > 0 ? (xr.conflicts + " टकराव") : (xr.rooms + " कक्ष"));
+          return "<button type='button' class='v102-hpill " + cls + "' data-xray-date='" + esc(xr.date) + "' data-xray-shift='" + esc(xr.shift) + "' title='टैप कर इस पारी की सीटिंग खोलें'>" +
+            "<span>" + icon + "</span><span>" + esc(xr.shortDate.slice(0, 5)) + " (" + shShort + ")</span><span style='opacity:0.85;font-weight:600;'>• " + esc(note) + "</span>" +
+          "</button>";
+        }).join("");
+      }
+    }
+  }
+
+  function openWaPngPreviewModal() {
+    var target = $("printOutputArea") && ($("printOutputArea").querySelector(".print-sheet, .compact-all-page, .award-a4-page, .sticker-a4-page") || $("printOutputArea"));
+    if (!target) { App.showToast("प्रिंट प्रीव्यू उपलब्ध नहीं है।"); return; }
+    if (!window.html2canvas) {
+      App.showToast("⚠️ HD PNG के लिए हल्का इंटरनेट चाहिए (ऑफ़लाइन में '🖨️ प्रिंट / PDF' उपयोग करें)।");
+      return;
+    }
+    App.showToast("📲 WhatsApp HD इमेज तैयार हो रही है...");
+    window.html2canvas(target, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+      waPngLastFilename = "Exam_Seating_HD_" + (App.state.ui.prDate || "Sheet") + ".png";
+      waPngLastDataUrl = canvas.toDataURL("image/png");
+      if ($("waPngPreviewImg")) $("waPngPreviewImg").src = waPngLastDataUrl;
+      if ($("waPngSaveNote")) $("waPngSaveNote").style.display = "none";
+      if (canvas.toBlob) {
+        canvas.toBlob(function (b) { waPngLastBlob = b; }, "image/png");
+      }
+      if ($("waPngModal")) $("waPngModal").style.display = "flex";
+    }).catch(function () {
+      App.showToast("⚠️ PNG बनाने में त्रुटि आई — कृपया '🖨️ प्रिंट / PDF' उपयोग करें।");
+    });
+  }
+
+  function bindV102Features() {
+    // 1. Dashboard Smart Next-Action Pill
+    on("btnDashSmartNext", "click", function () {
+      var tgt = this.getAttribute("data-smart-target") || "print";
+      if (tgt.indexOf("rooms:") === 0) {
+        var parts = tgt.slice(6).split("|");
+        if (parts[0]) App.state.ui.prDate = parts[0];
+        if (parts[1]) App.state.ui.rmCheckShift = parts[1];
+        App.saveState(false);
+        App.switchTab("rooms");
+      } else {
+        App.switchTab(tgt);
+      }
+    });
+
+    // 2. Dashboard Setup Auto-Collapse User Override Tracking
+    on("dashSetupDetails", "toggle", function () { v102UserToggledSetup = true; });
+    on("btnDashShareApp", "click", shareOnWhatsapp);
+
+    // 3. Mobile Dashboard Chart Switcher (Room Donut vs Class Bar)
+    document.addEventListener("click", function (e) {
+      var cBtn = e.target.closest ? e.target.closest("[data-dash-chart]") : null;
+      if (cBtn) {
+        var mode = cBtn.getAttribute("data-dash-chart");
+        if ($("btnDashChartRoom")) $("btnDashChartRoom").classList.toggle("active", mode === "room");
+        if ($("btnDashChartClass")) $("btnDashChartClass").classList.toggle("active", mode === "class");
+        if ($("dashRoomChartCard")) $("dashRoomChartCard").classList.toggle("active-mob", mode === "room");
+        if ($("dashClassChartCard")) $("dashClassChartCard").classList.toggle("active-mob", mode === "class");
+        return;
+      }
+      var bCol = e.target.closest ? e.target.closest(".v102-bar-col[data-bar-cls]") : null;
+      if (bCol) {
+        var allC = document.querySelectorAll(".v102-bar-col");
+        for (var i = 0; i < allC.length; i++) allC[i].classList.remove("active");
+        bCol.classList.add("active");
+        var tip = $("dashClassBarTip");
+        if (tip) {
+          tip.innerHTML = "<strong>कक्षा " + esc(bCol.getAttribute("data-bar-cls")) + ":</strong> Active <strong>" +
+            esc(bCol.getAttribute("data-bar-act")) + "</strong> (छात्र " + esc(bCol.getAttribute("data-bar-b")) +
+            " / छात्रा " + esc(bCol.getAttribute("data-bar-g")) + ") • NSO अलग: <strong>" +
+            esc(bCol.getAttribute("data-bar-nso")) + "</strong>";
+        }
+      }
+    });
+
+    // 4. Adaptive Print Studio: Page Settings Popover + Mobile Sticky Bar + Direct Edit Seating Link
+    function togglePsSettings(forceState) {
+      var pop = $("psSettingsPop");
+      if (!pop) return;
+      if (typeof forceState === "boolean") pop.classList.toggle("open", forceState);
+      else pop.classList.toggle("open");
+    }
+    on("btnPsSettingsToggle", "click", function (e) { e.stopPropagation(); togglePsSettings(); });
+    on("btnMobPsSettings", "click", function (e) { e.stopPropagation(); togglePsSettings(); });
+    on("btnPsSettingsClose", "click", function () { togglePsSettings(false); });
+    document.addEventListener("click", function (e) {
+      var pop = $("psSettingsPop"), wrap = $("psSettingsWrap"), mobBtn = $("btnMobPsSettings");
+      if (pop && pop.classList.contains("open") && !pop.contains(e.target) &&
+          (!wrap || !wrap.contains(e.target)) && (!mobBtn || !mobBtn.contains(e.target))) {
+        pop.classList.remove("open");
+      }
+    });
+
+    on("btnMobPsPrint", "click", function () { safePrintDocument(false); });
+    on("btnMobPsWaPng", "click", openWaPngPreviewModal);
+    on("btnPrEditSeating", "click", function () {
+      var dVal = ($("prDate") && $("prDate").value) || App.state.ui.prDate || "";
+      var shVal = ($("prShift") && $("prShift").value) || "प्रथम पारी";
+      if (dVal) App.state.ui.prDate = dVal;
+      App.state.ui.rmCheckShift = (shVal === "द्वितीय पारी") ? "द्वितीय पारी" : "प्रथम पारी";
+      App.state.ui.rmSubTab = "ALLOCATION";
+      App.saveState(false);
+      App.switchTab("rooms");
+      App.showToast("✏️ इसी दिनांक व पारी की सीटिंग खुल गई है!");
+    });
+
+    // 5. WhatsApp HD PNG Preview Modal Actions (Web Share API + Explicit Downloads Info)
+    on("btnCloseWaPngModal", "click", function () { if ($("waPngModal")) $("waPngModal").style.display = "none"; });
+    on("waPngModal", "click", function (e) { if (e.target === this) this.style.display = "none"; });
+    on("btnWaPngNativeShare", "click", function () {
+      if (navigator.share && waPngLastBlob) {
+        try {
+          var fObj = new File([waPngLastBlob], waPngLastFilename, { type: "image/png" });
+          if (!navigator.canShare || navigator.canShare({ files: [fObj] })) {
+            navigator.share({ files: [fObj], title: "Exam Seating Chart", text: "परीक्षा बैठक व्यवस्था चार्ट (A4 HD)" })
+              .then(function () { App.showToast("✅ WhatsApp पर शेयर किया गया!"); })
+              .catch(function () {});
+            return;
+          }
+        } catch (err) {}
+      }
+      if ($("waPngSaveNote")) {
+        $("waPngSaveNote").style.display = "block";
+        $("waPngSaveNote").innerHTML = "ℹ️ इस ब्राउज़र में सीधा Share सपोर्ट नहीं है — कृपया <strong>⬇️ फ़ोन में डाउनलोड करें</strong> दबाएँ या नीचे इमेज पर 2 सेकंड दबाकर Share चुनें।";
+      }
+    });
+    on("btnWaPngDownload", "click", function () {
+      if (!waPngLastDataUrl) return;
+      var a = document.createElement("a");
+      a.href = waPngLastDataUrl;
+      a.download = waPngLastFilename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if ($("waPngSaveNote")) {
+        $("waPngSaveNote").style.display = "block";
+        $("waPngSaveNote").innerHTML = "✅ फ़ाइल <strong>" + esc(waPngLastFilename) + "</strong> सेव हो गई है!<br/>📂 लोकेशन: फ़ोन के <strong>Files → Downloads</strong> फ़ोल्डर में देखें।";
+      }
+      App.showToast("✅ PNG फ़ाइल Downloads फ़ोल्डर में सेव हो गई!");
+    });
+  }
+
   function boot() {
     try {
       bindEvents();
       bindV10Features();
+      bindV101Features();
+      bindV102Features();
 
   // v6.6 Auto-Hide Left Sidebar Toggle & 3-Main-View Print Center
   document.addEventListener("click", function (e) {
@@ -5194,7 +5583,7 @@
       var sel = $("prFormat");
       if (sel) sel.value = fmt;
       App.state.ui.prFormat = fmt;
-      var allPills = document.querySelectorAll(".pr-main-pill[data-v66-fmt], .v66-pr-pill[data-v66-fmt]");
+      var allPills = document.querySelectorAll(".ps-tab-pill[data-v66-fmt], .pr-main-pill[data-v66-fmt], .v66-pr-pill[data-v66-fmt]");
       for (var i = 0; i < allPills.length; i++) {
         allPills[i].classList.toggle("active", allPills[i].getAttribute("data-v66-fmt") === fmt);
       }

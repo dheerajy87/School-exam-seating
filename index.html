@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Exam Seating Pro — V10 Pearl Ivory Edition</title>
+  <title>Exam Seating Pro — V10.2 Pearl Ivory Pro</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Exam Seating" />
@@ -28,7 +28,7 @@
   <!-- MOBILE TOP HEADER -->
   <header class="mobile-header no-print">
     <div style="min-width:0;flex:1;">
-      <h2 id="mobSchoolTitle">Exam Seating Pro v10</h2>
+      <h2 id="mobSchoolTitle">Exam Seating Pro v10.2</h2>
       <div class="mob-sub" data-i18n="mobSub">Pearl Ivory • 100% ऑफ़लाइन</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
@@ -44,7 +44,7 @@
       <div class="sb-brand-icon"><svg class="lucide lucide-lg" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
       <div style="min-width:0;">
         <div class="sb-brand-title" data-i18n="appTitle">Exam Seating Pro</div>
-        <span class="sb-brand-sub">Pearl Ivory • v10</span>
+        <span class="sb-brand-sub">Pearl Ivory • v10.2</span>
       </div>
       <button type="button" class="sb-collapse-btn" id="btnSbCollapse" title="साइडबार छिपाएँ / Collapse Sidebar"><svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>
     </div>
@@ -122,6 +122,7 @@
         <button class="sb-pop-item" type="button" id="btnTopBackupJson">⬇️ JSON बैकअप डाउनलोड</button>
         <button class="sb-pop-item" type="button" id="btnTopRestoreJson">⬆️ JSON बैकअप रीस्टोर</button>
         <button class="sb-pop-item" type="button" id="btnTopFullscreen">⛶ फ़ुल-स्क्रीन मोड</button>
+        <button class="sb-pop-item" type="button" id="btnShareWhatsapp">📲 WhatsApp पर ऐप शेयर करें</button>
         <button class="sb-pop-item" type="button" id="btnTopDemo">🧪 डेमो डेटा लोड करें</button>
         <button class="sb-pop-item warn" type="button" id="btnSbMasterReset">🧹 Master Reset</button>
       </div>
@@ -137,7 +138,7 @@
         <span>▴</span>
       </button>
       <div class="sb-version-bar">
-        <span>V10 Pearl Ivory</span>
+        <span>V10.2 Pearl Ivory</span>
         <span data-i18n="privOffline">Offline Ready</span>
       </div>
       <input type="file" id="topJsonInput" accept=".json,application/json" style="display:none" />
@@ -199,8 +200,9 @@
           <h2 class="v10-hero-title" id="v10HeroSchool">राजकीय उच्च माध्यमिक विद्यालय — परीक्षा कमांड सेंटर</h2>
           <p class="v10-hero-sub" id="v10HeroSub">अर्द्धवार्षिक परीक्षा • कक्षा 6–12 • 100% ऑफ़लाइन व सुरक्षित</p>
           <div class="bar" style="margin-top:11px;margin-bottom:0;">
-            <button class="btn-primary-green btn-sm" type="button" data-goto="examday" style="background:#10B981;border-color:#34D399;">⚡ परीक्षा दिवस (Live Control)</button>
-            <button class="btn-outline btn-sm" type="button" id="btnStartBlankSchool" data-i18n="btnNewSchool" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);">🆕 नया विद्यालय (Blank)</button>
+            <button class="btn-hero-autopilot" type="button" id="btnDashSmartNext">✅ सब तैयार → प्रिंट स्टूडियो खोलें</button>
+            <button class="btn-primary-green btn-sm" type="button" data-goto="examday" style="background:#10B981;border-color:#34D399;">⚡ परीक्षा दिवस (Live)</button>
+            <button class="btn-outline btn-sm" type="button" id="btnStartBlankSchool" data-i18n="btnNewSchool" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);">🆕 नया विद्यालय</button>
           </div>
         </div>
         <div class="v10-readiness-box">
@@ -210,15 +212,53 @@
         </div>
       </div>
 
-      <!-- 4 CRISP KPI METRIC CARDS (Exact Reference SaaS Style) -->
+      <!-- 4 CRISP KPI METRIC CARDS (With Integrated Staff vs Rooms Gauge) -->
       <div class="kpi-grid-4" id="dashOverviewStats"></div>
 
-      <!-- 3-POINT SEQUENCE CARD PANEL (1 -> 2 -> 3) -->
-      <div class="card">
-        <div class="card-head">
-          <h2 data-i18n="dashStepsTitle">शुरुआत के केवल 3 सरल चरण (1 → 2 → 3)</h2>
-          <span class="badge-soft-green" data-i18n="dashStepsBadge">क्रमवार सेटअप</span>
+      <!-- V10.2 ZERO-CLUTTER VISUAL ANALYTICS ROW (Pure Offline SVG Charts) -->
+      <div class="v102-visual-wrap" id="dashVisualWrap">
+        <div class="v102-mob-chart-tabs no-print">
+          <button type="button" class="seg-btn active" id="btnDashChartRoom" data-dash-chart="room">🏫 कक्ष क्षमता</button>
+          <button type="button" class="seg-btn" id="btnDashChartClass" data-dash-chart="class">📊 कक्षा 6–12</button>
         </div>
+        <div class="v102-visual-grid">
+          <div class="v102-chart-card active-mob" id="dashRoomChartCard">
+            <div class="v102-chart-head">
+              <strong>🏫 कक्ष क्षमता व उपयोग (Room Capacity)</strong>
+              <span class="v102-chart-sub" id="dashRoomChartSub">सक्रिय शिफ्ट</span>
+            </div>
+            <div id="dashRoomDonutHost" class="v102-donut-host"></div>
+          </div>
+          <div class="v102-chart-card" id="dashClassChartCard">
+            <div class="v102-chart-head">
+              <strong>📊 कक्षा-वार परीक्षार्थी (6–12)</strong>
+              <span class="v102-chart-sub" id="dashClassChartSub">टैप कर विवरण देखें</span>
+            </div>
+            <div id="dashClassBarHost" class="v102-bar-host"></div>
+            <div id="dashClassBarTip" class="v102-bar-tip">किसी भी कक्षा के बार पर टैप करें</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- V10.2 1-LINE VISUAL EXAM HEALTH X-RAY STRIP (Traffic-Light Date Pills) -->
+      <div class="v102-xray-strip-card">
+        <div class="v102-xray-strip-head">
+          <span>🩺 <strong>परीक्षा हेल्थ एक्स-रे (Health Strip):</strong></span>
+          <span class="v102-xray-legend">🟢 0 टकराव • 🟡 Auto-Flex/अलर्ट • 🔴 सीट कम</span>
+        </div>
+        <div id="dashHealthPillStrip" class="v102-xray-pills"></div>
+      </div>
+
+      <!-- 3-POINT SEQUENCE CARD PANEL (Smart Auto-Collapse once ready — All upload IDs 100% preserved!) -->
+      <details class="card v102-setup-details" id="dashSetupDetails" open>
+        <summary class="v102-setup-summary">
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+            <strong data-i18n="dashStepsTitle" style="font-size:15px;">शुरुआत के केवल 3 सरल चरण (1 → 2 → 3)</strong>
+            <span class="badge-soft-green" id="dashSetupSummaryBadge" data-i18n="dashStepsBadge">क्रमवार सेटअप</span>
+          </div>
+          <span class="v102-setup-toggle-txt">खोलें / बदलें ▾</span>
+        </summary>
+        <div style="margin-top:14px;">
 
         <div class="seq-3-grid">
           <!-- STEP 1: PROFILE UPDATE -->
@@ -280,7 +320,8 @@
             <div class="req-doc-item"><strong>(iv)</strong> <span data-i18n="reqDoc4">Report &amp; Tab (Shala Darpan) से Teacher की .xls File</span></div>
           </div>
         </div>
-      </div>
+        </div>
+      </details>
 
       <!-- ALWAYS VISIBLE RAJASTHAN DEDICATION & DEVELOPER CARD -->
       <div class="dev-card">
@@ -294,7 +335,8 @@
           <div class="dev-card-note">नोट: यह प्रणाली 100% ऑफ़लाइन व सुरक्षित है — आपके विद्यालय का डेटा केवल आपके डिवाइस में रहता है।</div>
         </div>
         <div class="bar" style="margin:0;">
-          <a class="btn-outline btn-sm" href="https://forms.gle/e7DYhqVxmD4nfCt1A" target="_blank" rel="noopener">📝 सुझाव एवं मार्गदर्शन फ़ॉर्म</a>
+          <button class="btn-primary-green btn-sm" type="button" id="btnDashShareApp">📲 WhatsApp पर शेयर करें</button>
+          <a class="btn-outline btn-sm" href="https://forms.gle/e7DYhqVxmD4nfCt1A" target="_blank" rel="noopener">📝 सुझाव फ़ॉर्म</a>
           <a class="btn-outline btn-sm" href="mailto:chemistrynotesraj@gmail.com?subject=Exam%20Seating%20App%20Suggestion">✉️ ईमेल सुझाव</a>
         </div>
       </div>
@@ -325,6 +367,24 @@
             <option value="प्रथम पारी">☀️ प्रथम पारी</option>
             <option value="द्वितीय पारी">🌤️ द्वितीय पारी</option>
           </select>
+        </div>
+      </div>
+
+      <!-- V10.1 INNOVATION: LIVE EXAM BELL & COUNTDOWN TIMER -->
+      <div class="ed-timer-card">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.04em;">⏱️ लाइव परीक्षा घंटी व टाइमर (Exam Bell Timer)</div>
+          <div class="ed-timer-clock" id="edTimerDisplay">03:15:00</div>
+          <div style="font-size:11.5px;color:var(--muted);" id="edTimerStatus">तैयार — 15 मिनट शेष रहने पर स्वतः चेतावनी सूचना</div>
+        </div>
+        <div class="bar" style="margin:0;">
+          <select id="edTimerPreset" style="width:auto;min-width:135px;font-weight:700;">
+            <option value="195">3 घंटे 15 मि. (9–12)</option>
+            <option value="150">2 घंटे 30 मि. (6–8)</option>
+            <option value="60">1 घंटा (परख)</option>
+          </select>
+          <button type="button" class="btn-primary-green btn-sm" id="btnEdTimerStart">▶ शुरू करें</button>
+          <button type="button" class="btn-outline btn-sm" id="btnEdTimerReset">↺ रीसेट</button>
         </div>
       </div>
 
@@ -916,39 +976,35 @@
     </section>
 
     <!-- ===================================================== -->
-    <!-- TAB 6: V10 CANVA-STYLE SPLIT-SCREEN PRINT STUDIO (A4) -->
+    <!-- TAB 6: V10.2 ADAPTIVE SINGLE-BAR PRINT STUDIO (A4) -->
     <!-- ===================================================== -->
     <section id="tab-print" class="tab-page">
       <div id="iframePrintNotice" class="warn-box no-print" style="display:none;">
-        ⚠️ यह ऐप Preview / Iframe में खुला है — <strong>🖨️ Print</strong> दबाने पर A4 शीट नई विंडो में खुल जाएगी।
+        ⚠️ यह ऐप Preview / Iframe में खुला है — <strong>🖨️ प्रिंट / PDF</strong> दबाने पर A4 शीट नई विंडो में खुल जाएगी।
       </div>
 
-      <div class="print-studio-grid">
-        <!-- LEFT SLIM CONTROL RAIL -->
-        <aside class="print-studio-rail no-print">
-          <div>
-            <div class="ps-rail-sec-title">1. मुख्य 5 प्रपत्र (Primary A4)</div>
-            <div class="ps-fmt-list">
-              <button type="button" class="pr-main-pill" data-v66-fmt="COMBINED_TT">1. 📅 संयुक्त समय-सारणी (6–12)</button>
-              <button type="button" class="pr-main-pill" data-v66-fmt="COMPACT_ALL_ROOMS">2. 🗺️ कॉम्पैक्ट ऑल-रूम्स शीट</button>
-              <button type="button" class="pr-main-pill" data-v66-fmt="MASTER">3. 📋 मास्टर बैठक सारणी</button>
-              <button type="button" class="pr-main-pill active" data-v66-fmt="ROOMS_COMBINED">4. 🚪 कक्ष चार्ट (दोनों पारी)</button>
-              <button type="button" class="pr-main-pill" data-v66-fmt="ROOMS">5. 🏫 कक्ष चार्ट (सिंगल पारी)</button>
-            </div>
+      <!-- ADAPTIVE SINGLE-BAR HEADER (Desktop: 2-Line Top-Sticky | Mobile: Clean Scrollable Strip) -->
+      <div class="ps-adaptive-bar no-print" id="psAdaptiveBar">
+        <!-- LINE 1: 5 PRIMARY FORMATS + OTHER 9 FORMATS DROPDOWN -->
+        <div class="ps-bar-line1">
+          <div class="ps-fmt-strip">
+            <button type="button" class="ps-tab-pill" data-v66-fmt="COMBINED_TT">📅 समय-सारणी</button>
+            <button type="button" class="ps-tab-pill" data-v66-fmt="COMPACT_ALL_ROOMS">🗺️ कॉम्पैक्ट शीट</button>
+            <button type="button" class="ps-tab-pill" data-v66-fmt="MASTER">📋 मास्टर सारणी</button>
+            <button type="button" class="ps-tab-pill active" data-v66-fmt="ROOMS_COMBINED">🚪 कक्ष चार्ट (दोनों पारी)</button>
+            <button type="button" class="ps-tab-pill" data-v66-fmt="ROOMS">🏫 कक्ष चार्ट (सिंगल)</button>
           </div>
-
-          <div>
-            <label for="prFormat">अन्य सभी प्रपत्र (All 14 Formats)</label>
-            <select id="prFormat">
+          <div class="ps-other-wrap">
+            <select id="prFormat" title="अन्य सभी 14 प्रपत्र चुनें">
               <optgroup label="⭐ 5 मुख्य प्रपत्र">
-                <option value="COMBINED_TT">1. संयुक्त समय-सारणी व छात्र संख्या (6–12)</option>
-                <option value="COMPACT_ALL_ROOMS">2. कॉम्पैक्ट ऑल-रूम्स सीटिंग शीट</option>
+                <option value="COMBINED_TT">1. संयुक्त समय-सारणी (6–12)</option>
+                <option value="COMPACT_ALL_ROOMS">2. कॉम्पैक्ट ऑल-रूम्स शीट</option>
                 <option value="MASTER">3. मास्टर बैठक व्यवस्था सारणी</option>
-                <option value="ROOMS_COMBINED" selected>4. कक्ष बैठक चार्ट — दोनों पारी</option>
-                <option value="ROOMS">5. कक्ष बैठक चार्ट — सिंगल पारी</option>
+                <option value="ROOMS_COMBINED" selected>4. कक्ष चार्ट — दोनों पारी</option>
+                <option value="ROOMS">5. कक्ष चार्ट — सिंगल पारी</option>
               </optgroup>
-              <optgroup label="📦 अन्य उपयोगी प्रपत्र (Others)">
-                <option value="ALL_BUNDLE">⚡ संयुक्त पैक (मास्टर + दोनों पारी चार्ट)</option>
+              <optgroup label="📦 अन्य प्रपत्र (9+)">
+                <option value="ALL_BUNDLE">⚡ संयुक्त पैक (मास्टर + दोनों पारी)</option>
                 <option value="STATE_REPORT">उपस्थिति रिपोर्ट — PEEO / UCEEO</option>
                 <option value="AWARD_LIST">परीक्षा परिणाम अङ्क सूची (Award List)</option>
                 <option value="ROOM_ATTENDANCE">कक्ष-वार उपस्थिति एवं हस्ताक्षर पत्रक</option>
@@ -962,195 +1018,201 @@
               </optgroup>
             </select>
           </div>
+        </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-            <div><label>दिनांक</label><select id="prDate"></select></div>
-            <div>
-              <label>पारी (Shift)</label>
-              <select id="prShift">
-                <option value="प्रथम पारी">प्रथम पारी</option>
-                <option value="द्वितीय पारी">द्वितीय पारी</option>
-                <option value="BOTH">दोनों पारियाँ</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="bar" id="prDateGroupPills" style="margin:0;"></div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-            <div>
-              <label>प्रिंट लोगो</label>
-              <select id="prLogoMode">
-                <option value="BUILTIN">शिक्षा प्रतीक</option>
-                <option value="CUSTOM">मेरा लोगो</option>
-                <option value="NONE">कोई नहीं</option>
-              </select>
-            </div>
-            <div>
-              <label>कक्षा टैग</label>
-              <select id="prShowClassTag">
-                <option value="NO">सिर्फ़ रोल</option>
-                <option value="YES">रोल+Cl</option>
-                <option value="SEC">रोल+Sec</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-            <div>
-              <label>पेज ब्रेक</label>
-              <select id="prRoomPageBreak">
-                <option value="YES">1 Room/Pg</option>
-                <option value="NO">Compact</option>
-              </select>
-            </div>
-            <div>
-              <!-- V10 FEATURE #2: FIT-TO-PAGE FONT DENSITY -->
-              <label>🎛️ Fit-to-Page</label>
-              <div class="seg-group" style="width:100%;">
-                <button type="button" class="seg-btn" data-pr-density="compact" style="flex:1;padding:4px 2px;font-size:11px;">S</button>
-                <button type="button" class="seg-btn active" data-pr-density="normal" style="flex:1;padding:4px 2px;font-size:11px;">M</button>
-                <button type="button" class="seg-btn" data-pr-density="large" style="flex:1;padding:4px 2px;font-size:11px;">L</button>
-              </div>
-            </div>
-          </div>
-
-          <div style="display:none;">
-            <select id="prPattern">
-              <option value="VERTICAL_CONT">VERTICAL_CONT</option>
-              <option value="VERTICAL_ALT">VERTICAL_ALT</option>
-              <option value="CHECKERBOARD">CHECKERBOARD</option>
-              <option value="SEQUENTIAL">SEQUENTIAL</option>
+        <!-- LINE 2: DATE + SHIFT + PAGE SETTINGS POPOVER + PRIMARY PRINT / WHATSAPP PNG -->
+        <div class="ps-bar-line2">
+          <div class="ps-l2-left">
+            <select id="prDate" class="ps-ctl-sel" title="दिनांक चुनें"></select>
+            <select id="prShift" class="ps-ctl-sel" title="पारी चुनें">
+              <option value="प्रथम पारी">☀️ प्रथम पारी</option>
+              <option value="द्वितीय पारी">🌤️ द्वितीय पारी</option>
+              <option value="BOTH">☀️+🌤️ दोनों पारियाँ</option>
             </select>
-          </div>
 
-          <!-- PRIMARY PRINT & WHATSAPP PNG EXPORT ACTIONS -->
-          <div style="display:flex;flex-direction:column;gap:7px;padding-top:4px;border-top:1px solid var(--line);">
-            <button class="btn-primary-green" type="button" id="btnDoPrint" style="width:100%;">🖨️ Print / Save PDF (A4)</button>
-            <button class="btn-outline btn-sm" type="button" id="btnExportWaPng" style="width:100%;">📲 WhatsApp HD इमेज (PNG)</button>
-            <button class="btn-dark btn-sm" type="button" id="btnPrOneClickDualMaster" style="width:100%;">⚡ 1-Click: दोनों पारी + मास्टर</button>
-          </div>
-        </aside>
-
-        <!-- RIGHT FLOATING A4 DESK PREVIEW -->
-        <div class="ps-desk-col">
-          <div class="ps-desk-toolbar no-print">
-            <div style="font-size:13px;font-weight:700;color:var(--ink);">📄 लाइव A4 प्रिंट स्टूडियो प्रीव्यू</div>
-            <div class="bar" style="margin:0;">
-              <div class="seg-group">
-                <button type="button" class="seg-btn" id="btnPsZoom85">85%</button>
-                <button type="button" class="seg-btn active" id="btnPsZoom100">100%</button>
-              </div>
-              <button class="btn-outline btn-sm" type="button" id="btnPrToggleSeatMap">🗺️ कक्ष प्रीव्यू</button>
-              <button class="btn-outline btn-sm" type="button" id="btnOpenPrintWindow">🪟 नई विंडो</button>
-            </div>
-          </div>
-
-          <!-- CONTEXTUAL FORMAT CONTROLS -->
-          <div id="awardListControls" class="info-box no-print" style="display:none;flex-direction:column;gap:8px;margin-bottom:0;">
-            <div style="font-weight:800;color:var(--ink);">📋 परीक्षा परिणाम अङ्क सूची (Award List) सेटअप</div>
-            <div class="grid-4" style="width:100%;">
-              <div><label for="awClassSec">कक्षा / सेक्शन / ट्रेड</label><select id="awClassSec"></select></div>
-              <div>
-                <label for="awLayout">लेआउट</label>
-                <select id="awLayout">
-                  <option value="MARKET_FOLD">मार्केट साइज — फोल्ड</option>
-                  <option value="MARKET_2IN1">मार्केट साइज — 2-इन-1</option>
-                  <option value="FULL_A4">फुल A4 पोर्ट्रेट</option>
-                </select>
-              </div>
-              <div>
-                <label for="awExamType">परीक्षा प्रकार</label>
-                <select id="awExamType">
-                  <option value="AUTO">प्रोफ़ाइल अनुसार</option>
-                  <option value="प्रथम परख">प्रथम परख</option>
-                  <option value="द्वितीय परख">द्वितीय परख</option>
-                  <option value="तृतीय परख">तृतीय परख</option>
-                  <option value="अर्द्धवार्षिक परीक्षा">अर्द्धवार्षिक परीक्षा</option>
-                  <option value="वार्षिक परीक्षा">वार्षिक परीक्षा</option>
-                </select>
-              </div>
-              <div>
-                <label for="awMarksCols">प्राप्ताङ्क कॉलम</label>
-                <select id="awMarksCols"><option value="TWO">2 उप-कॉलम + योग</option><option value="ONE">1 सिंगल कॉलम</option></select>
-              </div>
-              <div><label for="awSubject">विषय</label><input type="text" id="awSubject" placeholder="उदा. हिन्दी या खाली" /></div>
-              <div><label for="awMaxMarks">पूर्णाङ्क</label><input type="text" id="awMaxMarks" placeholder="उदा. 70" /></div>
-              <div><label for="awPassMarks">उत्तीर्णांक</label><input type="text" id="awPassMarks" placeholder="उदा. 25" /></div>
-              <div><label for="awShowFather">पिता का नाम</label><select id="awShowFather"><option value="YES">हाँ</option><option value="NO">नहीं</option></select></div>
-            </div>
-          </div>
-
-          <div id="roomAttControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:0;">
-            <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:13px;">
-              <input type="checkbox" id="prAttachOutPass" style="width:auto;min-height:auto;" />
-              हर कक्ष उपस्थिति पत्रक के पीछे 1 <strong>ब्लैंक आउट-पास पेज</strong> भी जोड़ें
-            </label>
-          </div>
-
-          <div id="compactAllControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:0;">
-            <div style="font-weight:800;">🗺️ कॉम्पैक्ट ग्रिड (A4 Landscape):</div>
-            <select id="prCompactGrid" style="max-width:290px;">
-              <option value="2x2">2 × 2 ग्रिड (प्रति पेज 4 कक्ष)</option>
-              <option value="3x2">3 × 2 ग्रिड (प्रति पेज 6 कक्ष)</option>
-            </select>
-          </div>
-
-          <div id="deskStickerControls" class="info-box no-print" style="display:none;flex-direction:column;gap:8px;margin-bottom:0;">
-            <div style="font-weight:800;">🏷️ डेस्क रोल-नंबर स्टिकर सेटअप</div>
-            <div class="grid-4" style="width:100%;">
-              <div>
-                <label for="stPreset">स्टिकर शीट</label>
-                <select id="stPreset">
-                  <option value="ST24">ST-24 (3×8 = 24)</option>
-                  <option value="ST16">ST-16 (2×8 = 16)</option>
-                  <option value="ST12">ST-12 (2×6 = 12)</option>
-                  <option value="A4_CUT_24">फुल A4 कटिंग (24)</option>
-                  <option value="CUSTOM">कस्टम</option>
-                </select>
-              </div>
-              <div><label for="stShiftMode">पारी मोड</label><select id="stShiftMode"><option value="BOTH">दोनों पारी साथ</option><option value="SINGLE">सिंगल पारी</option></select></div>
-              <div><label for="stColorOn">रंगीन पट्टी</label><select id="stColorOn"><option value="YES">हाँ</option><option value="NO">ब्लैक &amp; व्हाइट</option></select></div>
-              <div>
-                <label>मार्जिन (Top / Left mm)</label>
-                <div style="display:flex;gap:4px;">
-                  <input type="number" id="stMarginTop" min="-5" max="15" step="0.5" value="0" />
-                  <input type="number" id="stMarginLeft" min="-5" max="15" step="0.5" value="0" />
+            <!-- PAGE SETTINGS POPOVER (Logo, Class Tag, Page Break, Font Density S/M/L, Zoom, New Window) -->
+            <div class="ps-settings-wrap" id="psSettingsWrap">
+              <button type="button" class="btn-outline btn-sm" id="btnPsSettingsToggle">⚙️ पेज सेटिंग्स ▾</button>
+              <div class="ps-settings-pop" id="psSettingsPop">
+                <div class="ps-pop-head">
+                  <strong>⚙️ पेज व प्रिंट सेटिंग्स</strong>
+                  <button type="button" class="btn-outline btn-mini" id="btnPsSettingsClose">×</button>
                 </div>
-              </div>
-              <div id="stCustomBox" style="display:none;">
-                <label>कस्टम (R × C)</label>
-                <div style="display:flex;gap:4px;">
-                  <input type="number" id="stCustomRows" min="2" max="14" value="8" />
-                  <input type="number" id="stCustomCols" min="1" max="5" value="3" />
+                <div class="ps-pop-grid">
+                  <div>
+                    <label>प्रिंट लोगो</label>
+                    <select id="prLogoMode">
+                      <option value="BUILTIN">शिक्षा प्रतीक</option>
+                      <option value="CUSTOM">मेरा लोगो</option>
+                      <option value="NONE">कोई नहीं</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>कक्षा टैग</label>
+                    <select id="prShowClassTag">
+                      <option value="NO">सिर्फ़ रोल</option>
+                      <option value="YES">रोल+Cl</option>
+                      <option value="SEC">रोल+Sec</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>पेज ब्रेक</label>
+                    <select id="prRoomPageBreak">
+                      <option value="YES">1 Room / Pg</option>
+                      <option value="NO">Compact</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>फ़ॉन्ट डेंसिटी (Fit)</label>
+                    <div class="seg-group" style="width:100%;">
+                      <button type="button" class="seg-btn" data-pr-density="compact" style="flex:1;padding:4px 2px;font-size:11px;">S</button>
+                      <button type="button" class="seg-btn active" data-pr-density="normal" style="flex:1;padding:4px 2px;font-size:11px;">M</button>
+                      <button type="button" class="seg-btn" data-pr-density="large" style="flex:1;padding:4px 2px;font-size:11px;">L</button>
+                    </div>
+                  </div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label>समान दिनांक समूह (1-क्लिक)</label>
+                  <div class="bar" id="prDateGroupPills" style="margin:4px 0 0;"></div>
+                </div>
+                <div class="ps-pop-foot">
+                  <div class="seg-group">
+                    <button type="button" class="seg-btn" id="btnPsZoom85">85%</button>
+                    <button type="button" class="seg-btn active" id="btnPsZoom100">100%</button>
+                  </div>
+                  <button class="btn-outline btn-mini" type="button" id="btnOpenPrintWindow">🪟 नई विंडो</button>
+                  <button class="btn-dark btn-mini" type="button" id="btnPrOneClickDualMaster">⚡ दोनों पारी + मास्टर</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div id="outPassControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:0;">
-            <div style="font-weight:800;">🚶 आउट-पास रजिस्टर मोड:</div>
-            <select id="prOutPassMode" style="max-width:290px;">
-              <option value="ROOM">कक्ष-वार तैयार कॉपी</option>
-              <option value="BLANK">सामान्य ब्लैंक मास्टर (फ़ोटोकॉपी हेतु)</option>
-            </select>
-          </div>
-
-          <div id="prSummaryBar" class="info-box no-print" style="margin-bottom:0;"></div>
-          <div id="prSmartSolverBox" class="no-print"></div>
-
-          <div id="prSeatMapPanel" class="seat-map-panel no-print" style="display:none;">
-            <div class="seat-map-panel-head">
-              <strong>🗺️ लाइव कक्ष प्रीव्यू (प्रिंट से पहले अंतिम जाँच)</strong>
-              <button type="button" class="btn-outline btn-mini" id="btnPrCloseSeatMap">बंद करें ×</button>
-            </div>
-            <div id="prLiveSeatMapContainer" class="seat-map-host"></div>
-          </div>
-
-          <div class="print-preview-stage" id="prPreviewStage">
-            <div id="printOutputArea"></div>
+          <!-- DESKTOP PRIMARY ACTIONS (Hidden on Mobile — replaced by Thumb-Friendly Bottom Sticky Bar) -->
+          <div class="ps-l2-actions">
+            <button class="btn-outline btn-sm" type="button" id="btnExportWaPng">📲 WhatsApp PNG</button>
+            <button class="btn-print-hero" type="button" id="btnDoPrint">🖨️ प्रिंट / PDF (A4)</button>
           </div>
         </div>
+      </div>
+
+      <!-- Hidden pattern sync selector for engine compatibility -->
+      <div style="display:none;">
+        <select id="prPattern">
+          <option value="VERTICAL_CONT">VERTICAL_CONT</option>
+          <option value="VERTICAL_ALT">VERTICAL_ALT</option>
+          <option value="CHECKERBOARD">CHECKERBOARD</option>
+          <option value="SEQUENTIAL">SEQUENTIAL</option>
+        </select>
+      </div>
+
+      <!-- 1-LINE SLIM STATUS STRIP + DIRECT "✏️ Seating बदलें" LINK (Zero Room Preview Clutter!) -->
+      <div class="ps-slim-status no-print">
+        <div id="prSummaryBar" class="ps-slim-summary"></div>
+        <button type="button" class="btn-outline btn-mini ps-edit-seating-btn" id="btnPrEditSeating">✏️ Seating बदलें</button>
+      </div>
+
+      <!-- CONTEXTUAL FORMAT CONTROLS (Shown only when Award List / Stickers / Attendance / Outpass / Compact is active) -->
+      <div id="awardListControls" class="info-box no-print" style="display:none;flex-direction:column;gap:8px;margin-bottom:10px;">
+        <div style="font-weight:800;color:var(--ink);">📋 परीक्षा परिणाम अङ्क सूची (Award List) सेटअप</div>
+        <div class="grid-4" style="width:100%;">
+          <div><label for="awClassSec">कक्षा / सेक्शन / ट्रेड</label><select id="awClassSec"></select></div>
+          <div>
+            <label for="awLayout">लेआउट</label>
+            <select id="awLayout">
+              <option value="MARKET_FOLD">मार्केट साइज — फोल्ड</option>
+              <option value="MARKET_2IN1">मार्केट साइज — 2-इन-1</option>
+              <option value="FULL_A4">फुल A4 पोर्ट्रेट</option>
+            </select>
+          </div>
+          <div>
+            <label for="awExamType">परीक्षा प्रकार</label>
+            <select id="awExamType">
+              <option value="AUTO">प्रोफ़ाइल अनुसार</option>
+              <option value="प्रथम परख">प्रथम परख</option>
+              <option value="द्वितीय परख">द्वितीय परख</option>
+              <option value="तृतीय परख">तृतीय परख</option>
+              <option value="अर्द्धवार्षिक परीक्षा">अर्द्धवार्षिक परीक्षा</option>
+              <option value="वार्षिक परीक्षा">वार्षिक परीक्षा</option>
+            </select>
+          </div>
+          <div>
+            <label for="awMarksCols">प्राप्ताङ्क कॉलम</label>
+            <select id="awMarksCols"><option value="TWO">2 उप-कॉलम + योग</option><option value="ONE">1 सिंगल कॉलम</option></select>
+          </div>
+          <div><label for="awSubject">विषय</label><input type="text" id="awSubject" placeholder="उदा. हिन्दी या खाली" /></div>
+          <div><label for="awMaxMarks">पूर्णाङ्क</label><input type="text" id="awMaxMarks" placeholder="उदा. 70" /></div>
+          <div><label for="awPassMarks">उत्तीर्णांक</label><input type="text" id="awPassMarks" placeholder="उदा. 25" /></div>
+          <div><label for="awShowFather">पिता का नाम</label><select id="awShowFather"><option value="YES">हाँ</option><option value="NO">नहीं</option></select></div>
+        </div>
+      </div>
+
+      <div id="roomAttControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:10px;">
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);font-size:13px;">
+          <input type="checkbox" id="prAttachOutPass" style="width:auto;min-height:auto;" />
+          हर कक्ष उपस्थिति पत्रक के पीछे 1 <strong>ब्लैंक आउट-पास पेज</strong> भी जोड़ें
+        </label>
+      </div>
+
+      <div id="compactAllControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:10px;">
+        <div style="font-weight:800;">🗺️ कॉम्पैक्ट ग्रिड (A4 Landscape):</div>
+        <select id="prCompactGrid" style="max-width:290px;">
+          <option value="2x2">2 × 2 ग्रिड (प्रति पेज 4 कक्ष)</option>
+          <option value="3x2">3 × 2 ग्रिड (प्रति पेज 6 कक्ष)</option>
+        </select>
+      </div>
+
+      <div id="deskStickerControls" class="info-box no-print" style="display:none;flex-direction:column;gap:8px;margin-bottom:10px;">
+        <div style="font-weight:800;">🏷️ डेस्क रोल-नंबर स्टिकर सेटअप</div>
+        <div class="grid-4" style="width:100%;">
+          <div>
+            <label for="stPreset">स्टिकर शीट</label>
+            <select id="stPreset">
+              <option value="ST24">ST-24 (3×8 = 24)</option>
+              <option value="ST16">ST-16 (2×8 = 16)</option>
+              <option value="ST12">ST-12 (2×6 = 12)</option>
+              <option value="A4_CUT_24">फुल A4 कटिंग (24)</option>
+              <option value="CUSTOM">कस्टम</option>
+            </select>
+          </div>
+          <div><label for="stShiftMode">पारी मोड</label><select id="stShiftMode"><option value="BOTH">दोनों पारी साथ</option><option value="SINGLE">सिंगल पारी</option></select></div>
+          <div><label for="stColorOn">रंगीन पट्टी</label><select id="stColorOn"><option value="YES">हाँ</option><option value="NO">ब्लैक &amp; व्हाइट</option></select></div>
+          <div>
+            <label>मार्जिन (Top / Left mm)</label>
+            <div style="display:flex;gap:4px;">
+              <input type="number" id="stMarginTop" min="-5" max="15" step="0.5" value="0" />
+              <input type="number" id="stMarginLeft" min="-5" max="15" step="0.5" value="0" />
+            </div>
+          </div>
+          <div id="stCustomBox" style="display:none;">
+            <label>कस्टम (R × C)</label>
+            <div style="display:flex;gap:4px;">
+              <input type="number" id="stCustomRows" min="2" max="14" value="8" />
+              <input type="number" id="stCustomCols" min="1" max="5" value="3" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="outPassControls" class="info-box no-print" style="display:none;align-items:center;gap:12px;margin-bottom:10px;">
+        <div style="font-weight:800;">🚶 आउट-पास रजिस्टर मोड:</div>
+        <select id="prOutPassMode" style="max-width:290px;">
+          <option value="ROOM">कक्ष-वार तैयार कॉपी</option>
+          <option value="BLANK">सामान्य ब्लैंक मास्टर (फ़ोटोकॉपी हेतु)</option>
+        </select>
+      </div>
+
+      <div id="prSmartSolverBox" class="no-print"></div>
+
+      <!-- 90% CENTER-STAGE CLEAN A4 PREVIEW DESK -->
+      <div class="print-preview-stage" id="prPreviewStage">
+        <div id="printOutputArea"></div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE MOBILE BOTTOM STICKY PRINT BAR (Thumb-Friendly, right above Bottom Nav) -->
+      <div class="ps-mobile-sticky-bar no-print" id="psMobileStickyBar">
+        <button type="button" class="btn-outline btn-sm" id="btnMobPsSettings">⚙️ सेटिंग्स</button>
+        <button type="button" class="btn-outline btn-sm" id="btnMobPsWaPng">📲 WhatsApp</button>
+        <button type="button" class="btn-print-hero" id="btnMobPsPrint">🖨️ प्रिंट / PDF</button>
       </div>
     </section>
 
@@ -1259,6 +1321,28 @@
         <button type="button" class="btn-del btn-mini" id="btnClosePatternVisual">बंद करें ×</button>
       </div>
       <div class="seat-modal-body" id="patternVisualBody"></div>
+    </div>
+  </div>
+
+
+  <!-- V10.2 VISUAL WHATSAPP HD PNG PREVIEW & DIRECT SHARE MODAL -->
+  <div id="waPngModal" class="seat-modal-backdrop no-print" style="display:none;" role="dialog" aria-modal="true">
+    <div class="seat-modal-box" style="width:min(580px, 96vw);">
+      <div class="seat-modal-head">
+        <div class="seat-modal-title">📲 WhatsApp HD इमेज तैयार है</div>
+        <button type="button" class="btn-del btn-mini" id="btnCloseWaPngModal">बंद करें ×</button>
+      </div>
+      <div class="seat-modal-body" style="text-align:center;">
+        <div class="bar" style="justify-content:center;margin-bottom:10px;">
+          <button type="button" class="btn-primary-green" id="btnWaPngNativeShare">📤 WhatsApp पर सीधे शेयर करें</button>
+          <button type="button" class="btn-outline" id="btnWaPngDownload">⬇️ फ़ोन में डाउनलोड करें</button>
+        </div>
+        <div id="waPngSaveNote" class="ok-box" style="display:none;text-align:left;font-size:12.4px;"></div>
+        <div class="wa-png-preview-frame">
+          <img id="waPngPreviewImg" src="" alt="HD A4 Sheet Preview" />
+        </div>
+        <div class="hint" style="margin-top:8px;font-weight:600;">👆 मोबाइल टिप: आप ऊपर दी गई इमेज पर 2 सेकंड उंगली दबाकर भी सीधे <strong>Save / Share Image</strong> कर सकते हैं।</div>
+      </div>
     </div>
   </div>
 
